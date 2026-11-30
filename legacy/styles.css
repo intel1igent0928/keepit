@@ -279,3 +279,6 @@ input[type="date"].glass-input::-webkit-date-and-time-value {text-align:left;mar
 .fade-in{animation:fadeIn .25s ease both}
 .pop-in{animation:popIn .3s cubic-bezier(.4,0,.2,1) both}
 .fly-chip{position:fixed;left:50%;top:50%;z-index:500;pointer-events:none;background:var(--surface);border:1px solid var(--border);padding:9px 18px;border-radius:99px;font-size:14px;font-weight:700;color:var(--coral);white-space:nowrap;animation:flyAway .55s cubic-bezier(.4,0,.2,1) forwards;box-shadow:var(--shadow-md)}
+
+/* Hide injected nl-badge */
+#nl-badge-frame, iframe[id^="nl-badge"] { display: none !important; }
