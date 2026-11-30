@@ -13,6 +13,10 @@ import { detectLang } from './i18n/index.js';
 import { startReminderSync } from './notify/sync.js';
 
 async function boot() {
+  // Разработка: ?tg=1 — имитация Telegram (нижняя кнопка, «Назад», облако). В продакшн не попадает.
+  if (import.meta.env.DEV && new URLSearchParams(globalThis.location?.search).has('tg')) {
+    (await import('./telegram/mock.js')).installTelegramMock();
+  }
   initTelegram();
   const local = createLocalAdapter();
   const cloud = createCloudAdapter(cloudStorage());

@@ -1,0 +1,4 @@
+# Фронт собирается из src/ — старая версия и документы ему не нужны.
+# (backend/ не исключаем: у бэкенда свой проект Vercel с Root Directory = backend.)
+legacy/
+coverage/

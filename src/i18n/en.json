@@ -105,7 +105,7 @@
   "amount.backspace": "Delete (hold to clear)",
 
   "quick.title": "Quick expenses",
-  "quick.empty": "Open any expense and tap “⚡ To quick expenses” — then it is recorded in one tap.",
+  "quick.empty": "Open any expense and tap “To quick expenses” — then it is recorded in one tap.",
   "quick.hint": "Tap to record, hold for a different amount",
   "quick.make": "To quick expenses",
   "quick.added": "Added. Tap to record, hold for another amount",
