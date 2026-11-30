@@ -60,6 +60,9 @@ export function createActions(store, { onError, clock = () => new Date() } = {})
     deleteDebt: (id) => exec((s, now) => D.deleteDebt(s, id, now)),
     restoreDebt: (removed) => exec((s, now) => D.restoreDebt(s, removed, now)),
 
+    // Первый запуск: все ответы онбординга — одним действием
+    completeOnboarding: (answers) => exec((s, now) => ({ state: D.applyOnboarding(s, answers, now) })),
+
     // Настройки
     updateSettings: (patch) => exec((s, now) => ({ state: D.touch({ ...s, settings: { ...s.settings, ...patch } }, now) })),
     replaceState: (next) => exec(() => ({ state: next })),

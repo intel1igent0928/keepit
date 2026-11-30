@@ -3,7 +3,8 @@ import { getPeriod, previousPeriod } from './period.js';
 
 /** Настоящая трата: расход, не связанный с долгом (возврат долга — не «потратил на еду»). */
 export const isSpending = (tx) => tx.type === 'expense' && !tx.debtId;
-export const isEarning = (tx) => tx.type === 'income' && !tx.debtId;
+/** Стартовый остаток из онбординга — не заработок. */
+export const isEarning = (tx) => tx.type === 'income' && !tx.debtId && tx.categoryId !== 'opening';
 
 const inRange = (tx, from, toExclusive) => tx.date >= from && tx.date < toExclusive;
 

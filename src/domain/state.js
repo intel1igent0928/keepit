@@ -26,6 +26,7 @@ export const DEFAULT_CATEGORIES = [
   { id: 'allowance', icon: '💵', kind: 'income' },
   { id: 'extra', icon: '➕', kind: 'income' },
   { id: 'debt', icon: '🤝', kind: 'system' },
+  { id: 'opening', icon: '🏁', kind: 'system' }, // стартовый остаток из онбординга
 ];
 
 /**

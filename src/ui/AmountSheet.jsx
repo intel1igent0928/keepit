@@ -10,8 +10,10 @@ import { useGuard, useMainButton } from './hooks.js';
  * подтверждение платежа «списалось 55 000 вместо 50 000», пополнение цели и т. п.
  * Подставленная сумма выделена: первая цифра её заменяет.
  */
-export function AmountSheet({ title, subtitle, initial = 0, confirmText, onConfirm, onClose, tone = 'expense', children }) {
-  const { lang, currency } = useStore((s) => s.settings);
+export function AmountSheet({ title, subtitle, initial = 0, confirmText, onConfirm, onClose, tone = 'expense', currency: currencyProp, children }) {
+  const settings = useStore((s) => s.settings);
+  const { lang } = settings;
+  const currency = currencyProp || settings.currency;
   const [value, setValue] = useState(() => inputFromMinor(initial, currency));
   const minor = inputToMinor(value);
   const guard = useGuard();

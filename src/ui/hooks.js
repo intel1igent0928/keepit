@@ -22,33 +22,75 @@ function useLatest(value) {
   return ref;
 }
 
+/*
+ * Кнопки Telegram одни на всё приложение, а экранов может быть несколько друг над другом
+ * (шаг онбординга + лист «Сумма» поверх). Поэтому — стек: работает верхний экран,
+ * а когда лист закрывается, кнопка возвращается к экрану под ним (текст, обработчик).
+ */
+const mainStack = [];
+let hideMain = null;
+
+function renderMain() {
+  const top = mainStack.at(-1);
+  if (!top) {
+    hideMain?.();
+    hideMain = null;
+    return;
+  }
+  if (!hideMain) hideMain = showMainButton({ ...top.opts, onClick: () => mainStack.at(-1)?.handler.current?.() });
+  else updateMainButton(top.opts);
+}
+
 /**
  * Главная кнопка Telegram внизу экрана, пока компонент на экране.
  * Возвращает true, если кнопка нативная; иначе экран рисует свою.
  */
 export function useMainButton({ text, onClick, enabled = true }) {
   const handler = useLatest(onClick);
-  const initial = useLatest({ text, enabled });
+  const entry = useRef(null);
+  if (!entry.current) entry.current = { handler, opts: { text, enabled } };
+  entry.current.opts = { text, enabled };
   useEffect(() => {
-    const hide = showMainButton({ ...initial.current, onClick: () => handler.current?.() });
-    return hide || undefined;
-  }, [handler, initial]);
-  useEffect(() => updateMainButton({ text, enabled }), [text, enabled]);
+    const e = entry.current;
+    mainStack.push(e);
+    renderMain();
+    return () => {
+      mainStack.splice(mainStack.indexOf(e), 1);
+      renderMain();
+    };
+  }, []);
+  useEffect(() => {
+    if (mainStack.at(-1) === entry.current) renderMain();
+  }, [text, enabled]);
   return inTelegram();
 }
 
-/** Кнопка «Назад» Telegram + Escape на компьютере. */
-export function useBack(onBack) {
+const backStack = [];
+let hideBack = null;
+const runBack = () => backStack.at(-1)?.current?.();
+const onEscape = (e) => {
+  if (e.key === 'Escape' && backStack.length) runBack();
+};
+
+/** Кнопка «Назад» Telegram + Escape на компьютере. Срабатывает только у верхнего экрана. */
+export function useBack(onBack, enabled = true) {
   const handler = useLatest(onBack);
   useEffect(() => {
-    const hide = showBackButton(() => handler.current?.());
-    const onKey = (e) => e.key === 'Escape' && handler.current?.();
-    globalThis.addEventListener('keydown', onKey);
+    if (!enabled) return undefined;
+    backStack.push(handler);
+    if (backStack.length === 1) {
+      hideBack = showBackButton(runBack);
+      globalThis.addEventListener('keydown', onEscape);
+    }
     return () => {
-      hide?.();
-      globalThis.removeEventListener('keydown', onKey);
+      backStack.splice(backStack.indexOf(handler), 1);
+      if (!backStack.length) {
+        hideBack?.();
+        hideBack = null;
+        globalThis.removeEventListener('keydown', onEscape);
+      }
     };
-  }, [handler]);
+  }, [handler, enabled]);
 }
 
 /**

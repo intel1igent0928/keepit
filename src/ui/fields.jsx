@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { useStore } from '../store/hooks.js';
+import { formatMoney } from '../domain/money.js';
+import { AmountSheet } from './AmountSheet.jsx';
+import { Sheet } from './Sheet.jsx';
+import { useT } from './hooks.js';
+
+/**
+ * Поле «Сумма»: показывает введённое или подсказку, тап — окно с клавиатурой (3.1).
+ * Пусто = «не указано» (null), никаких значений по умолчанию (4.9).
+ */
+export function AmountField({ label, value, onChange, currency: currencyProp, hint, tone = 'income', optional = false }) {
+  const t = useT();
+  const settings = useStore((s) => s.settings);
+  const currency = currencyProp || settings.currency;
+  const [open, setOpen] = useState(false);
+  const has = value != null;
+  return (
+    <div className="field">
+      {label && <div className="field-label">{label}{optional && <span className="field-opt"> · {t('onb.optional')}</span>}</div>}
+      <div className="field-row">
+        <button type="button" className={`field-btn${has ? '' : ' empty'}`} onClick={() => setOpen(true)}>
+          {has ? formatMoney(value, currency, settings.lang) : t('onb.enterAmount')}
+        </button>
+        {has && (
+          <button type="button" className="field-clear" aria-label={t('onb.clear')} onClick={() => onChange(null)}>
+            ✕
+          </button>
+        )}
+      </div>
+      {hint && <div className="field-hint">{hint}</div>}
+      {open && (
+        <AmountSheet
+          title={label}
+          initial={value || 0}
+          tone={tone}
+          currency={currency}
+          confirmText={t('common.done')}
+          onConfirm={(minor) => {
+            onChange(minor);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+
+/** Поле «День месяца»: сетка 1–31. 31 = последний день месяца (в ноябре — 30-е). */
+export function DayField({ label, value, onChange }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="field">
+      {label && <div className="field-label">{label}</div>}
+      <button type="button" className={`field-btn${value ? '' : ' empty'}`} onClick={() => setOpen(true)}>
+        {value ? t('onb.dayN', { n: value }) : t('onb.chooseDay')}
+      </button>
+      {open && (
+        <Sheet title={label || t('onb.chooseDay')} onClose={() => setOpen(false)}>
+          <div className="day-grid">
+            {DAYS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`day${value === d ? ' active' : ''}`}
+                onClick={() => {
+                  onChange(d);
+                  setOpen(false);
+                }}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+          <p className="sheet-sub">{t('onb.day31')}</p>
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+/** Чипы выбора одного варианта. */
+export function Choice({ options, value, onChange, wrap = true }) {
+  return (
+    <div className={`chips${wrap ? '' : ' nowrap'}`} role="radiogroup">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          className={`chip${value === o.value ? ' active' : ''}`}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

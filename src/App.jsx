@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useStore } from './store/hooks.js';
-import { formatMoney, getSummary, todayISO } from './domain/index.js';
+import { useActions, useStore } from './store/hooks.js';
+import { createInitialState, formatMoney, getSummary, todayISO } from './domain/index.js';
+import { confirmDialog } from './telegram/tg.js';
 import { ToastProvider } from './ui/Toast.jsx';
 import { TxSheet } from './ui/TxSheet.jsx';
 import { TxList } from './ui/TxList.jsx';
 import { QuickTemplates, TemplateSheet } from './ui/QuickTemplates.jsx';
 import { useT } from './ui/hooks.js';
+import { Onboarding } from './onboarding/Onboarding.jsx';
 
 /**
  * Временная главная (Фаза 3): настоящие цифры, быстрые траты, последние операции и «＋».
@@ -14,7 +16,12 @@ import { useT } from './ui/hooks.js';
 function Home() {
   const state = useStore((s) => s);
   const t = useT();
+  const actions = useActions();
   const { lang } = state.settings;
+  // Временно, до экрана настроек (5.7): пройти онбординг ещё раз с чистыми данными.
+  const restart = async () => {
+    if (await confirmDialog(t('dev.resetConfirm'))) actions.replaceState(createInitialState({ lang }));
+  };
   const today = todayISO();
   const sum = useMemo(() => getSummary(state, today), [state, today]);
   const money = (v) => formatMoney(v, sum.currency, lang);
@@ -57,6 +64,9 @@ function Home() {
       <TxList onOpen={(tx) => setSheet({ kind: 'tx', tx })} />
 
       <p className="muted dev-note">{t('dev.text')}</p>
+      <button type="button" className="btn ghost block" onClick={restart}>
+        ↺ {t('dev.reset')}
+      </button>
 
       <button type="button" className="fab" aria-label={t('tx.newTitle')} onClick={() => setSheet({ kind: 'tx' })}>
         ＋
@@ -69,9 +79,6 @@ function Home() {
 }
 
 export default function App() {
-  return (
-    <ToastProvider>
-      <Home />
-    </ToastProvider>
-  );
+  const onboarded = useStore((s) => s.settings.onboarded);
+  return <ToastProvider>{onboarded ? <Home /> : <Onboarding />}</ToastProvider>;
 }

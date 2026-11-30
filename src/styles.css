@@ -193,3 +193,49 @@ body.no-scroll { overflow: hidden; }
 
 /* Hide injected nl-badge */
 #nl-badge-frame, iframe[id^="nl-badge"] { display: none !important; }
+
+/* ── Поля ввода (онбординг и планы) ──────────────────── */
+.field { margin-top: 14px; }
+.field-label { font-size: 13px; font-weight: 700; color: var(--text2); margin: 16px 0 6px; }
+.field .field-label { margin-top: 0; }
+.field-opt { font-weight: 500; color: var(--text3); }
+.field-row { display: flex; gap: 8px; align-items: center; }
+.field-btn {
+  flex: 1; width: 100%; min-height: 48px; padding: 0 14px; border-radius: var(--radius-sm); text-align: left;
+  background: var(--surface); border: 1px solid var(--border); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.field-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field-btn.empty { color: var(--text3); font-weight: 500; font-size: 15px; }
+.field-clear { flex: none; width: 32px; height: 40px; border-radius: 50%; color: var(--text3); font-size: 15px; }
+.field-hint { font-size: 12px; color: var(--text3); margin-top: 6px; line-height: 1.45; }
+.chips.nowrap { flex-wrap: nowrap; overflow-x: auto; }
+.day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0; }
+.day { min-height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); font-weight: 700; font-variant-numeric: tabular-nums; }
+.day.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ── Онбординг ───────────────────────────────────────── */
+.onb { padding-bottom: 24px; }
+.onb-top { display: flex; align-items: center; gap: 10px; margin: -4px 0 18px; }
+.onb-back { width: 40px; height: 40px; flex: none; border-radius: 50%; font-size: 28px; line-height: 1; color: var(--text2); }
+.onb-progress { flex: 1; display: flex; gap: 4px; }
+.onb-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background .2s; }
+.onb-progress span.on { background: var(--accent); }
+.onb-skip { flex: none; min-width: 72px; min-height: 40px; text-align: right; font-size: 14px; font-weight: 600; color: var(--text3); }
+.onb-title { font-size: 24px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2; margin-bottom: 8px; }
+.onb-text { color: var(--text2); font-size: 14px; line-height: 1.5; margin-bottom: 6px; }
+.onb-welcome { padding-top: 24px; }
+.onb-logo { font-size: 56px; margin-bottom: 12px; }
+.onb-pay { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+.onb-pay .field { margin-top: 12px; }
+.onb-note { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.onb-note.warn { background: var(--coral-soft); }
+.onb-item { margin-top: 12px; padding: 12px 14px; }
+.onb-item-head { display: flex; align-items: center; gap: 10px; }
+.onb-item-head b { flex: 1; font-size: 15px; }
+.onb-item-icon { font-size: 20px; }
+.note-input.inline { flex: 1; margin-top: 0; min-height: 40px; }
+.onb-gap { margin-top: 28px; }
+.onb-edit { font-size: 13px; font-weight: 700; color: var(--accent); }
+.onb-footer { margin-top: 24px; }
+.onb .hero { margin-top: 12px; }
+.onb .card.list .tx-title { white-space: normal; }
