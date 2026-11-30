@@ -15,6 +15,9 @@ import { useToast } from '../ui/Toast.jsx';
 import { AmountField, Choice, DayField } from '../ui/fields.jsx';
 import { useBack, useGuard, useMainButton, useT } from '../ui/hooks.js';
 import { dayTitle } from '../ui/txView.js';
+import { Band, LogoMark } from '../ui/Band.jsx';
+import { IconCalendar, IconChart, IconSavings } from '../ui/icons.jsx';
+import { Glyph, IconTile } from '../ui/glyphs.jsx';
 
 /** Черновик онбординга сохраняется на телефоне: закрыл Telegram на середине — продолжишь с того же шага. */
 const DRAFT_KEY = 'keepit_onboarding';
@@ -142,13 +145,14 @@ export function Onboarding() {
           t={t}
           lang={lang}
           currency={currency}
-          theme={theme}
           onLang={(code) => actions.updateSettings({ lang: code })}
           onCurrency={(code) => {
             setCurrencyTouched(true);
             actions.updateSettings({ currency: code });
           }}
-          onTheme={(value) => actions.updateSettings({ theme: value })}
+          onStart={next}
+          showCta={!native}
+          ctaText={nextText}
         />
       )}
 
@@ -171,8 +175,8 @@ export function Onboarding() {
         <section>
           <h1 className="onb-title">{t('onb.daily.title')}</h1>
           <p className="onb-text">{t('onb.daily.text')}</p>
-          <AmountField label={`🍽️ ${t('onb.daily.lunch')}`} optional tone="expense" value={draft.daily.lunch} onChange={(lunch) => set({ daily: { ...draft.daily, lunch } })} />
-          <AmountField label={`🚕 ${t('onb.daily.transport')}`} optional tone="expense" value={draft.daily.transport} onChange={(transport) => set({ daily: { ...draft.daily, transport } })} />
+          <AmountField label={t('onb.daily.lunch')} optional tone="expense" value={draft.daily.lunch} onChange={(lunch) => set({ daily: { ...draft.daily, lunch } })} />
+          <AmountField label={t('onb.daily.transport')} optional tone="expense" value={draft.daily.transport} onChange={(transport) => set({ daily: { ...draft.daily, transport } })} />
           <div className="field-label">{t('onb.daily.when')}</div>
           <Choice
             value={draft.daily.days}
@@ -189,7 +193,7 @@ export function Onboarding() {
 
       {name === 'summary' && <SummaryStep t={t} answers={answers} preview={preview} lang={lang} currency={currency} today={today} go={go} />}
 
-      {!native && (
+      {!native && name !== 'welcome' && (
         <div className="onb-footer">
           <button type="button" className="btn primary block" onClick={next}>
             {nextText}
@@ -200,27 +204,36 @@ export function Onboarding() {
   );
 }
 
-function Welcome({ t, lang, currency, theme, onLang, onCurrency, onTheme }) {
+/** Стартовый экран: полностью на тёмной витрине — первое впечатление должно быть серьёзным. */
+function Welcome({ t, lang, currency, onLang, onCurrency, onStart, showCta, ctaText }) {
+  const points = [
+    { Icon: IconChart, text: t('onb.welcome.p1') },
+    { Icon: IconCalendar, text: t('onb.welcome.p2') },
+    { Icon: IconSavings, text: t('onb.welcome.p3') },
+  ];
   return (
-    <section className="onb-welcome">
-      <div className="onb-logo" aria-hidden="true">👛</div>
-      <h1 className="onb-title">{t('onb.welcome.title')}</h1>
-      <p className="onb-text">{t('onb.welcome.text')}</p>
-      <div className="field-label">{t('onb.welcome.lang')}</div>
-      <Choice value={lang} onChange={onLang} options={LANGS.map((l) => ({ value: l.code, label: `${l.flag} ${l.label}` }))} />
-      <div className="field-label">{t('onb.welcome.currency')}</div>
-      <Choice value={currency} onChange={onCurrency} options={Object.keys(CURRENCIES).map((c) => ({ value: c, label: c }))} />
-      <div className="field-label">{t('onb.welcome.theme')}</div>
-      <Choice
-        value={theme}
-        onChange={onTheme}
-        options={[
-          { value: 'auto', label: `✨ ${t('onb.theme.auto')}` },
-          { value: 'light', label: `☀️ ${t('onb.theme.light')}` },
-          { value: 'dark', label: `🌙 ${t('onb.theme.dark')}` },
-        ]}
-      />
-    </section>
+    <Band full className="welcome">
+      <div className="welcome-logo"><LogoMark size={68} /></div>
+      <h1 className="welcome-title">{t('onb.welcome.headline')}</h1>
+      <p className="welcome-text">{t('onb.welcome.text')}</p>
+      <div className="welcome-points">
+        {points.map(({ Icon, text }) => (
+          <div key={text} className="welcome-point glass">
+            <i><Icon /></i>
+            <span>{text}</span>
+          </div>
+        ))}
+      </div>
+      <div className="welcome-settings">
+        <Choice value={lang} onChange={onLang} options={LANGS.map((l) => ({ value: l.code, label: `${l.flag} ${l.label}` }))} />
+        <Choice value={currency} onChange={onCurrency} options={Object.keys(CURRENCIES).map((c) => ({ value: c, label: c }))} />
+        {showCta && (
+          <button type="button" className="welcome-cta" onClick={onStart}>
+            {ctaText}
+          </button>
+        )}
+      </div>
+    </Band>
   );
 }
 
@@ -249,10 +262,10 @@ function IncomeStep({ t, draft, setIncome, preview, lang, today }) {
         value={mode}
         onChange={(m) => setIncome({ mode: m })}
         options={[
-          { value: 'salary', label: `💰 ${t('onb.income.salary')}` },
-          { value: 'advance', label: `💵 ${t('onb.income.advance')}` },
-          { value: 'allowance', label: `🎓 ${t('onb.income.allowance')}` },
-          { value: 'irregular', label: `🎲 ${t('onb.income.irregular')}` },
+          { value: 'salary', label: <><Glyph name="salary" /> {t('onb.income.salary')}</> },
+          { value: 'advance', label: <><Glyph name="coins" /> {t('onb.income.advance')}</> },
+          { value: 'allowance', label: <><Glyph name="education" /> {t('onb.income.allowance')}</> },
+          { value: 'irregular', label: <><Glyph name="dice" /> {t('onb.income.irregular')}</> },
         ]}
       />
       {mode === 'salary' && <PayFields t={t} label={t('onb.income.salaryAmount')} value={salary} onChange={(v) => setIncome({ salary: v })} />}
@@ -298,7 +311,7 @@ function IncomeStep({ t, draft, setIncome, preview, lang, today }) {
         </>
       )}
       {mode === 'irregular' && <p className="onb-text">{t('onb.income.irregularHint')}</p>}
-      {nextLine && <div className="onb-note">📅 {nextLine}</div>}
+      {nextLine && <div className="onb-note"><Glyph name="calendar" />{nextLine}</div>}
     </section>
   );
 }
@@ -311,7 +324,7 @@ function RecurringStep({ t, draft, set }) {
     else set({ recurring: [...list, { ...preset, name: t(`onb.rec.${preset.key}`), amount: null, day: null }] });
   };
   const addCustom = () =>
-    set({ recurring: [...list, { key: `custom-${uid()}`, custom: true, name: '', icon: '📌', categoryId: 'other', amount: null, day: null }] });
+    set({ recurring: [...list, { key: `custom-${uid()}`, custom: true, name: '', icon: 'repeat', categoryId: 'other', amount: null, day: null }] });
 
   return (
     <section>
@@ -320,17 +333,17 @@ function RecurringStep({ t, draft, set }) {
       <div className="chips">
         {RECURRING_PRESETS.map((p) => (
           <button key={p.key} type="button" className={`chip${list.some((r) => r.key === p.key) ? ' active' : ''}`} onClick={() => toggle(p)}>
-            {p.icon} {t(`onb.rec.${p.key}`)}
+            <Glyph name={p.icon} /> {t(`onb.rec.${p.key}`)}
           </button>
         ))}
         <button type="button" className="chip" onClick={addCustom}>
-          ➕ {t('onb.rec.custom')}
+          <Glyph name="plus" /> {t('onb.rec.custom')}
         </button>
       </div>
       {list.map((r) => (
         <div key={r.key} className="card onb-item">
           <div className="onb-item-head">
-            <span className="onb-item-icon">{r.icon}</span>
+            <IconTile icon={r.icon} className="ic-sm" />
             {r.custom ? (
               <input
                 className="note-input inline"
@@ -343,7 +356,7 @@ function RecurringStep({ t, draft, set }) {
               <b>{r.name}</b>
             )}
             <button type="button" className="field-clear" aria-label={t('common.delete')} onClick={() => set({ recurring: list.filter((x) => x.key !== r.key) })}>
-              ✕
+              <Glyph name="close" />
             </button>
           </div>
           <div className="onb-pay">
@@ -392,7 +405,7 @@ function SavingsStep({ t, draft, answers, set, today, lang, currency }) {
         <p className="onb-text">{t('onb.sav.noIncome')}</p>
       )}
 
-      <div className="field-label onb-gap">🎯 {t('onb.sav.goal')} <span className="field-opt">· {t('onb.optional')}</span></div>
+      <div className="field-label onb-gap"><Glyph name="target" />{t('onb.sav.goal')} <span className="field-opt">· {t('onb.optional')}</span></div>
       <input
         className="note-input"
         value={goal.name}
@@ -405,7 +418,7 @@ function SavingsStep({ t, draft, answers, set, today, lang, currency }) {
         <div className="field-label">{t('onb.sav.deadline')} <span className="field-opt">· {t('onb.optional')}</span></div>
         <input className="note-input" type="date" min={today} value={goal.deadline || ''} onChange={(e) => setGoal({ deadline: e.target.value || null })} />
       </div>
-      {monthly > 0 && <div className="onb-note">💡 {t('goal.monthly', { amount: formatMoney(monthly, currency, lang) })}</div>}
+      {monthly > 0 && <div className="onb-note"><Glyph name="bulb" />{t('goal.monthly', { amount: formatMoney(monthly, currency, lang) })}</div>}
     </section>
   );
 }
@@ -424,11 +437,11 @@ function SummaryStep({ t, answers, preview, lang, currency, today, go }) {
   }[mode] || '—';
   const rows = [
     { step: 2, label: t('onb.sum.income'), value: incomeText },
-    { step: 3, label: t('onb.sum.recurring'), value: answers.recurring.length ? answers.recurring.map((r) => `${r.icon} ${r.name}`).join(', ') : '—' },
+    { step: 3, label: t('onb.sum.recurring'), value: answers.recurring.length ? answers.recurring.map((r) => r.name).join(', ') : '—' },
     {
       step: 4,
       label: t('onb.sum.daily'),
-      value: [answers.daily.lunch && `🍽️ ${money(answers.daily.lunch)}`, answers.daily.transport && `🚕 ${money(answers.daily.transport)}`].filter(Boolean).join(' · ') || '—',
+      value: [answers.daily.lunch && `${t('onb.name.lunch')} ${money(answers.daily.lunch)}`, answers.daily.transport && `${t('onb.name.transport')} ${money(answers.daily.transport)}`].filter(Boolean).join(' · ') || '—',
     },
     {
       step: 5,
@@ -436,7 +449,7 @@ function SummaryStep({ t, answers, preview, lang, currency, today, go }) {
       value: [
         answers.autosave.type === 'fixed' && answers.autosave.value && money(answers.autosave.value),
         answers.autosave.type === 'percent' && answers.autosave.value && `${answers.autosave.value}%`,
-        answers.goal.name.trim() && `🎯 ${answers.goal.name.trim()}`,
+        answers.goal.name.trim() && answers.goal.name.trim(),
       ].filter(Boolean).join(' · ') || '—',
     },
   ];
@@ -459,7 +472,7 @@ function SummaryStep({ t, answers, preview, lang, currency, today, go }) {
         <div className="row total"><span>{t('home.free')}</span><span className={`val ${sum.free >= 0 ? 'pos' : 'neg'}`}>{money(sum.free)}</span></div>
         {sum.savings > 0 && <div className="row"><span>{t('home.savings')}</span><span className="val">{money(sum.savings)}</span></div>}
       </div>
-      {sum.free < 0 && <div className="onb-note warn">⚠️ {t('onb.sum.negative')}</div>}
+      {sum.free < 0 && <div className="onb-note warn"><Glyph name="alert" />{t('onb.sum.negative')}</div>}
       <div className="card list">
         {rows.map((r) => (
           <button key={r.step} type="button" className="tx-row" onClick={() => go(r.step)}>

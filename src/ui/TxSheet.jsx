@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useActions, useStore } from '../store/hooks.js';
 import { categoriesFor, templateFromTransaction } from '../domain/categories.js';
+import { categoryIcon, Glyph, IconTile } from './glyphs.jsx';
 import { addDays, todayISO } from '../domain/dates.js';
 import { formatMoney } from '../domain/money.js';
 import { accountName, categoryName } from '../i18n/index.js';
@@ -49,7 +50,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
     if (draft.editing) return toast.show({ text: t('tx.updated') });
     const view = txView(state, res.tx, lang);
     return toast.show({
-      text: `${view.icon} ${view.title} ${view.amountText}`,
+      text: `${view.title} ${view.amountText}`,
       action: { label: t('common.undo'), onClick: () => actions.deleteTransaction(res.tx.id) },
     });
   });
@@ -110,7 +111,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
       {locked && <p className="sheet-sub">{t('tx.debtLocked')}</p>}
 
       {!locked && categories.length > 0 && (
-        <div className={`cat-row${categories.length <= 5 ? ' one-row' : ''}`} role="listbox" aria-label={t('tx.category')}>
+        <div className="cat-row" role="listbox" aria-label={t('tx.category')}>
           {categories.map((c) => (
             <button
               key={c.id}
@@ -123,7 +124,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
                 set({ categoryId: c.id });
               }}
             >
-              <span className="cat-icon">{c.icon}</span>
+              <IconTile icon={categoryIcon(c)} className="ic-cat" />
               <span className="cat-name">{categoryName(c, lang)}</span>
             </button>
           ))}
@@ -133,10 +134,10 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
       {draft.type === 'transfer' && (
         <div className="chips">
           <button type="button" className={`chip${toSavings ? ' active' : ''}`} onClick={() => !toSavings && setDraft(flipTransfer)}>
-            👛 → 🏦 {t('tx.toSavings')}
+            <Glyph name="piggy" /> {t('tx.toSavings')}
           </button>
           <button type="button" className={`chip${fromSavings ? ' active' : ''}`} onClick={() => !fromSavings && setDraft(flipTransfer)}>
-            🏦 → 👛 {t('tx.fromSavings')}
+            <Glyph name="wallet" /> {t('tx.fromSavings')}
           </button>
         </div>
       )}
@@ -147,21 +148,21 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
           </button>
           {goals.map((g) => (
             <button key={g.id} type="button" className={`chip${draft.goalId === g.id ? ' active' : ''}`} onClick={() => set({ goalId: g.id })}>
-              {g.icon} {g.name}
+              <Glyph name={g.icon} /> {g.name}
             </button>
           ))}
         </div>
       )}
 
-      <div className="chips">
+      <div className="chips nowrap meta-row">
         <button type="button" className={`chip${day === 'today' ? ' active' : ''}`} onClick={() => set({ date: today })}>
           {t('rel.today')}
         </button>
         <button type="button" className={`chip${day === 'yesterday' ? ' active' : ''}`} onClick={() => set({ date: addDays(today, -1) })}>
           {t('rel.yesterday')}
         </button>
-        <label className={`chip date-chip${day === 'other' ? ' active' : ''}`}>
-          📅 {day === 'other' ? draft.date.split('-').reverse().join('.') : t('tx.otherDate')}
+        <label className={`chip date-chip${day === 'other' ? ' active' : ''}`} title={t('tx.otherDate')}>
+          <Glyph name="calendar" />{day === 'other' ? ` ${draft.date.split('-').reverse().slice(0, 2).join('.')}` : ''}
           <input
             type="date"
             value={draft.date}
@@ -179,7 +180,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
               set({ accountId: ids[(ids.indexOf(draft.accountId) + 1) % ids.length] });
             }}
           >
-            {acc(draft.accountId)?.icon} {accountName(acc(draft.accountId), lang)}
+            <Glyph name={acc(draft.accountId)?.type === 'savings' ? 'piggy' : 'wallet'} /> {accountName(acc(draft.accountId), lang)}
           </button>
         )}
       </div>
@@ -201,12 +202,12 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
         <div className="sheet-actions">
           {draft.type === 'expense' && !locked && (
             <button type="button" className="btn ghost" onClick={makeTemplate}>
-              ⚡ {t('quick.make')}
+              <Glyph name="bolt" /> {t('quick.make')}
             </button>
           )}
           {!locked && (
             <button type="button" className="btn ghost danger" onClick={remove}>
-              🗑 {t('common.delete')}
+              <Glyph name="trash" /> {t('common.delete')}
             </button>
           )}
         </div>

@@ -7,6 +7,9 @@ import { AmountSheet } from './AmountSheet.jsx';
 import { useToast } from './Toast.jsx';
 import { useGuard, useLongPress, useT } from './hooks.js';
 import { txView } from './txView.js';
+import { categoryIcon, Glyph, IconTile } from './glyphs.jsx';
+
+const tplIcon = (state, tpl) => (tpl.categoryId ? categoryIcon(findCategory(state, tpl.categoryId)) : tpl.icon);
 
 export const templateName = (state, tpl, lang) => tpl.name || categoryName(findCategory(state, tpl.categoryId), lang);
 
@@ -22,7 +25,7 @@ export function useApplyTemplate() {
     haptic('success');
     const view = txView(state, res.tx, state.settings.lang);
     return toast.show({
-      text: `${view.icon} ${view.title} ${view.amountText}`,
+      text: `${view.title} ${view.amountText}`,
       action: { label: t('common.undo'), onClick: () => actions.deleteTransaction(res.tx.id) },
     });
   };
@@ -34,9 +37,11 @@ function TemplateChip({ tpl, onPress, onLongPress }) {
   const press = useLongPress({ onPress, onLongPress });
   return (
     <button type="button" className="tpl" {...press}>
-      <span className="tpl-icon">{tpl.icon}</span>
-      <span className="tpl-name">{templateName(state, tpl, lang)}</span>
-      <span className="tpl-amount">{formatShort(tpl.amount, '', lang)}</span>
+      <IconTile icon={tplIcon(state, tpl)} />
+      <span>
+        <span className="tpl-name">{templateName(state, tpl, lang)}</span>
+        <span className="tpl-amount">{formatMoney(tpl.amount, state.settings.currency, lang)}</span>
+      </span>
     </button>
   );
 }
@@ -59,7 +64,6 @@ export function QuickTemplates({ onEdit }) {
           <TemplateChip key={tpl.id} tpl={tpl} onPress={guard(() => apply(tpl))} onLongPress={() => { haptic('medium'); onEdit(tpl); }} />
         ))}
       </div>
-      <p className="hint small">{t('quick.hint')}</p>
     </>
   );
 }
@@ -87,7 +91,7 @@ export function TemplateSheet({ tpl, onClose }) {
 
   return (
     <AmountSheet
-      title={`${tpl.icon} ${name}`}
+      title={name}
       subtitle={t('quick.thisTime', { amount: formatMoney(tpl.amount, currency, lang) })}
       initial={tpl.amount}
       confirmText={t('quick.record')}
@@ -99,7 +103,7 @@ export function TemplateSheet({ tpl, onClose }) {
     >
       <div className="sheet-actions">
         <button type="button" className="btn ghost danger" onClick={remove}>
-          🗑 {t('quick.delete')}
+          <Glyph name="trash" /> {t('quick.delete')}
         </button>
       </div>
     </AmountSheet>

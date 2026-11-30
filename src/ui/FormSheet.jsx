@@ -6,6 +6,7 @@ import { uid } from '../domain/ids.js';
 import { Sheet } from './Sheet.jsx';
 import { AmountField, Choice, DayField } from './fields.jsx';
 import { useGuard, useMainButton, useT } from './hooks.js';
+import { Glyph, categoryIcon } from './glyphs.jsx';
 
 /**
  * Универсальная форма в листе (планы, цели, долги, события).
@@ -30,7 +31,7 @@ export function FormSheet({ title, fields, initial, onSubmit, onDelete, submitTe
       {onDelete && (
         <div className="sheet-actions">
           <button type="button" className="btn ghost danger" onClick={guard(onDelete)}>
-            🗑 {t('common.delete')}
+            <Glyph name="trash" /> {t('common.delete')}
           </button>
         </div>
       )}
@@ -77,7 +78,7 @@ function FormField({ field: f, value, onChange }) {
           <div className="chips">
             {categoriesFor(state, f.kind || 'expense').map((c) => (
               <button key={c.id} type="button" className={`chip${value === c.id ? ' active' : ''}`} onClick={() => onChange(c.id)}>
-                {c.icon} {categoryName(c, lang)}
+                <Glyph name={categoryIcon(c)} /> {categoryName(c, lang)}
               </button>
             ))}
           </div>
@@ -123,12 +124,12 @@ function Installments({ label, value, onChange }) {
           <AmountField value={inst.amount} tone="expense" onChange={(amount) => update(inst.id, { amount })} />
           <input className="note-input inst-date" type="date" value={inst.dueDate || ''} onChange={(e) => update(inst.id, { dueDate: e.target.value || null })} aria-label={t('plans.dueDate')} />
           <button type="button" className="field-clear" aria-label={t('common.delete')} onClick={() => onChange(value.filter((x) => x.id !== inst.id))}>
-            ✕
+            <Glyph name="close" />
           </button>
         </div>
       ))}
       <button type="button" className="chip" onClick={() => onChange([...value, { id: uid(), amount: null, dueDate: null }])}>
-        ➕ {t('plans.addInstallment')}
+        <Glyph name="plus" /> {t('plans.addInstallment')}
       </button>
     </div>
   );

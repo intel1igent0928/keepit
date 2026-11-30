@@ -5,6 +5,7 @@ import { TxSheet } from './ui/TxSheet.jsx';
 import { TemplateSheet } from './ui/QuickTemplates.jsx';
 import { NavContext } from './ui/nav.js';
 import { useT } from './ui/hooks.js';
+import { IconHome, IconList, IconMore, IconPlus, IconSavings } from './ui/icons.jsx';
 import { Onboarding } from './onboarding/Onboarding.jsx';
 import { HomeScreen } from './screens/HomeScreen.jsx';
 import { OperationsScreen } from './screens/OperationsScreen.jsx';
@@ -16,12 +17,13 @@ import { StatsScreen } from './screens/StatsScreen.jsx';
 import { SettingsScreen } from './screens/SettingsScreen.jsx';
 
 const TABS = [
-  { id: 'home', icon: '🏠' },
-  { id: 'operations', icon: '📋' },
+  { id: 'home', Icon: IconHome },
+  { id: 'operations', Icon: IconList },
   { id: 'add' },
-  { id: 'savings', icon: '🏦' },
-  { id: 'more', icon: '☰' },
+  { id: 'savings', Icon: IconSavings },
+  { id: 'more', Icon: IconMore },
 ];
+const TAB_ORDER = ['home', 'operations', 'savings', 'more'];
 
 const SUBSCREENS = { plans: PlansScreen, debts: DebtsScreen, stats: StatsScreen, settings: SettingsScreen };
 
@@ -29,7 +31,14 @@ const SUBSCREENS = { plans: PlansScreen, debts: DebtsScreen, stats: StatsScreen,
 function Shell() {
   const t = useT();
   const [tab, setTab] = useState('home');
-  const [sub, setSub] = useState(null);
+  const [sub, setSubState] = useState(null);
+  // Направление анимации: вкладка правее — въезжает справа; вложенный экран — «толкается» как в iOS.
+  const [motion, setMotion] = useState('');
+  const setSub = useCallback((next) => {
+    setMotion(next ? 'push' : 'pop');
+    setSubState(next);
+    globalThis.scrollTo?.({ top: 0 });
+  }, []);
   const [sheet, setSheetState] = useState(null);
 
   // После закрытия листа 0,6 с не открываем новый: второй тап по «Сохранить»
@@ -44,9 +53,13 @@ function Shell() {
   }, []);
 
   const go = useCallback((nextTab, nextSub = null) => {
-    setTab(nextTab);
-    setSub(nextSub);
-    globalThis.scrollTo?.(0, 0);
+    setTab((prev) => {
+      if (prev !== nextTab) setMotion(TAB_ORDER.indexOf(nextTab) > TAB_ORDER.indexOf(prev) ? 'from-right' : 'from-left');
+      else if (nextSub) setMotion('push');
+      return nextTab;
+    });
+    setSubState(nextSub);
+    globalThis.scrollTo?.({ top: 0 });
   }, []);
   const nav = useMemo(
     () => ({
@@ -61,17 +74,19 @@ function Shell() {
   return (
     <NavContext.Provider value={nav}>
       <main className="screen">
+        <div key={`${tab}/${sub || ''}`} className={`screen-anim ${motion}`}>
         {tab === 'home' && <HomeScreen />}
         {tab === 'operations' && <OperationsScreen />}
         {tab === 'savings' && <SavingsScreen />}
         {tab === 'more' && (Sub ? <Sub onBack={() => setSub(null)} /> : <MoreScreen onOpen={setSub} />)}
+        </div>
       </main>
 
       <nav className="tabbar" aria-label={t('app.name')}>
         {TABS.map((item) =>
           item.id === 'add' ? (
             <button key="add" type="button" className="tab-add" aria-label={t('tx.newTitle')} onClick={() => nav.openTx()}>
-              ＋
+              <IconPlus />
             </button>
           ) : (
             <button
@@ -81,7 +96,7 @@ function Shell() {
               aria-current={tab === item.id ? 'page' : undefined}
               onClick={() => go(item.id)}
             >
-              <span className="tab-icon" aria-hidden="true">{item.icon}</span>
+              <item.Icon />
               <span className="tab-label">{t(`tab.${item.id}`)}</span>
             </button>
           ),

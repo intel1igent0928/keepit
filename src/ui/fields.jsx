@@ -4,6 +4,7 @@ import { formatMoney } from '../domain/money.js';
 import { AmountSheet } from './AmountSheet.jsx';
 import { Sheet } from './Sheet.jsx';
 import { useT } from './hooks.js';
+import { Glyph } from './glyphs.jsx';
 
 /**
  * Поле «Сумма»: показывает введённое или подсказку, тап — окно с клавиатурой (3.1).
@@ -24,7 +25,7 @@ export function AmountField({ label, value, onChange, currency: currencyProp, hi
         </button>
         {has && (
           <button type="button" className="field-clear" aria-label={t('onb.clear')} onClick={() => onChange(null)}>
-            ✕
+            <Glyph name="close" />
           </button>
         )}
       </div>

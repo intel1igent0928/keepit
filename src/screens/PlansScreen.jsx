@@ -11,6 +11,7 @@ import { useT } from '../ui/hooks.js';
 import { useCrud, useNav } from '../ui/nav.js';
 import { dayTitle } from '../ui/txView.js';
 import { SubHeader } from './MoreScreen.jsx';
+import { EVENT_ICONS, Glyph, IconTile, categoryIcon, resolveIcon } from '../ui/glyphs.jsx';
 
 const PERCENTS = [5, 10, 15, 20, 25, 30, 50];
 
@@ -30,7 +31,7 @@ export function PlansScreen({ onBack }) {
   const student = Boolean(state.settings.allowance) && state.incomePlans.length === 0;
 
   const autoText = (p) => (p.autoSave?.value > 0
-    ? ` · 🏦 ${p.autoSave.type === 'percent' ? `${p.autoSave.value}%` : money(p.autoSave.value)}`
+    ? ` · ${t('tx.toSavings')} ${p.autoSave.type === 'percent' ? `${p.autoSave.value}%` : money(p.autoSave.value)}`
     : '');
 
   return (
@@ -47,7 +48,7 @@ export function PlansScreen({ onBack }) {
           empty={t('plans.incomeEmpty')}
           items={state.incomePlans.map((p) => ({
             id: p.id,
-            icon: p.icon || '💰',
+            icon: p.icon || 'salary',
             title: p.name,
             sub: `${money(p.amount)} · ${p.days.map((d) => t('onb.dayN', { n: d })).join(', ')}${autoText(p)}`,
             off: p.active === false,
@@ -63,7 +64,7 @@ export function PlansScreen({ onBack }) {
         empty={t('plans.recurringEmpty')}
         items={state.recurring.map((r) => ({
           id: r.id,
-          icon: r.icon || '📌',
+          icon: r.icon || 'repeat',
           title: r.name,
           sub: `${money(r.amount)} · ${t('onb.dayN', { n: r.day })}`,
           off: r.active === false,
@@ -78,7 +79,7 @@ export function PlansScreen({ onBack }) {
         empty={t('plans.dailyEmpty')}
         items={state.dailyBudgets.map((b) => ({
           id: b.id,
-          icon: b.icon || '🍽️',
+          icon: categoryIcon(findCategory(state, b.categoryId)),
           title: b.name || categoryName(findCategory(state, b.categoryId), lang),
           sub: `${money(b.amount)} · ${b.days === 'all' ? t('onb.daily.everyday') : t('onb.daily.workdays')}`,
           onClick: () => open('dailyBudgets', b),
@@ -94,7 +95,7 @@ export function PlansScreen({ onBack }) {
           const paid = pp.installments.filter((i) => state.transactions.some((x) => x.planKey === `installment:${pp.id}:${i.id}`)).length;
           return {
             id: pp.id,
-            icon: pp.icon || '🎓',
+            icon: pp.icon || 'education',
             title: pp.name,
             sub: t('plans.paidOf', { paid, count: pp.installments.length }),
             onClick: () => open('plannedPayments', pp),
@@ -109,7 +110,7 @@ export function PlansScreen({ onBack }) {
         empty={t('plans.eventsEmpty')}
         items={state.events.map((e) => ({
           id: e.id,
-          icon: e.icon || '🎉',
+          icon: e.icon || 'sparkle',
           title: e.name,
           sub: `${dayTitle(e.yearly ? nextOccurrence(e, today) : e.date, today, lang)}${e.yearly ? ` · ${t('plans.yearly')}` : ''}${e.budget ? ` · ${money(e.budget)}` : ''}`,
           onClick: () => open('events', e),
@@ -123,7 +124,7 @@ export function PlansScreen({ onBack }) {
         empty={t('quick.empty')}
         items={state.templates.map((tpl) => ({
           id: tpl.id,
-          icon: tpl.icon,
+          icon: categoryIcon(findCategory(state, tpl.categoryId)),
           title: tpl.name || categoryName(findCategory(state, tpl.categoryId), lang),
           sub: money(tpl.amount),
           onClick: () => open('templates', tpl),
@@ -146,7 +147,7 @@ function Section({ title, items, onAdd, addText, empty }) {
         <div className="card list">
           {items.map((i) => (
             <button key={i.id} type="button" className={`tx-row${i.off ? ' off' : ''}`} onClick={i.onClick}>
-              <span className="tx-icon">{i.icon}</span>
+              <IconTile icon={i.icon} />
               <span className="tx-main">
                 <span className="tx-title">{i.title}</span>
                 <span className="tx-sub">{i.sub}</span>
@@ -187,7 +188,7 @@ function AllowanceBlock() {
               nav.openTx(null, 'income', { categoryId: 'allowance' });
             }}
           >
-            💵 {t('home.allowanceNew')}
+            <Glyph name="coins" /> {t('home.allowanceNew')}
           </button>
           <button type="button" className="btn ghost" onClick={() => setEdit(true)}>{t('common.edit')}</button>
         </div>
@@ -255,7 +256,7 @@ function PlanForm({ kind, item, onClose }) {
           { key: 'autoType', type: 'choice', label: t('onb.sav.auto'), options: [{ value: null, label: t('onb.sav.no') }, { value: 'fixed', label: t('onb.sav.fixed') }, { value: 'percent', label: t('onb.sav.percent') }] },
           { key: 'autoAmount', type: 'amount', label: t('onb.sav.fixedAmount'), show: (v) => v.autoType === 'fixed' },
           { key: 'autoPercent', type: 'choice', label: t('onb.sav.percent'), options: PERCENTS.map((p) => ({ value: p, label: `${p}%` })), show: (v) => v.autoType === 'percent' },
-          { key: 'autoGoal', type: 'choice', label: t('plans.autoGoal'), options: [{ value: null, label: t('tx.noGoal') }, ...goals.map((g) => ({ value: g.id, label: `${g.icon} ${g.name}` }))], show: (v) => v.autoType && goals.length > 0 },
+          { key: 'autoGoal', type: 'choice', label: t('plans.autoGoal'), options: [{ value: null, label: t('tx.noGoal') }, ...goals.map((g) => ({ value: g.id, label: <><Glyph name={g.icon} /> {g.name}</> }))], show: (v) => v.autoType && goals.length > 0 },
           { key: 'active', type: 'toggle', label: t('plans.active'), hint: t('plans.activeHint') },
         ]}
         onSubmit={(v) => {
@@ -280,7 +281,7 @@ function PlanForm({ kind, item, onClose }) {
     return (
       <FormSheet
         {...common}
-        initial={{ name: '', icon: '📌', amount: null, day: null, categoryId: 'other', active: true, ...(item || {}) }}
+        initial={{ name: '', icon: 'repeat', amount: null, day: null, categoryId: 'other', active: true, ...(item || {}) }}
         fields={[
           { key: 'name', type: 'text', label: t('plans.name'), placeholder: t('onb.rec.namePlaceholder') },
           { key: 'amount', type: 'amount', label: t('onb.rec.amount'), tone: 'expense' },
@@ -290,7 +291,7 @@ function PlanForm({ kind, item, onClose }) {
         ]}
         onSubmit={(v) => {
           if (!v.day) return crud.run({ ok: false, error: { code: 'day_invalid' } });
-          const icon = item?.icon && item.icon !== '📌' ? item.icon : findCategory(state, v.categoryId)?.icon || '📌';
+          const icon = categoryIcon(findCategory(state, v.categoryId));
           return submit({ ...v, name: v.name?.trim(), icon });
         }}
       />
@@ -308,7 +309,7 @@ function PlanForm({ kind, item, onClose }) {
           { key: 'amount', type: 'amount', label: t('plans.perDay'), tone: 'expense' },
           { key: 'days', type: 'choice', label: t('onb.daily.when'), options: [{ value: 'workdays', label: t('onb.daily.workdays') }, { value: 'all', label: t('onb.daily.everyday') }] },
         ]}
-        onSubmit={(v) => submit({ ...v, name: v.name?.trim() || '', icon: findCategory(state, v.categoryId)?.icon || '🍽️' })}
+        onSubmit={(v) => submit({ ...v, name: v.name?.trim() || '', icon: categoryIcon(findCategory(state, v.categoryId)) })}
       />
     );
   }
@@ -317,7 +318,7 @@ function PlanForm({ kind, item, onClose }) {
     return (
       <FormSheet
         {...common}
-        initial={{ name: '', icon: '🎓', installments: [], ...(item || {}) }}
+        initial={{ name: '', icon: 'education', installments: [], ...(item || {}) }}
         fields={[
           { key: 'name', type: 'text', label: t('plans.name'), placeholder: t('plans.contractPlaceholder') },
           { key: 'installments', type: 'installments', label: t('plans.installments') },
@@ -334,9 +335,9 @@ function PlanForm({ kind, item, onClose }) {
     return (
       <FormSheet
         {...common}
-        initial={{ name: '', icon: '🎉', date: null, yearly: true, budget: null, reserve: false, ...(item || {}), budget: item?.budget || null }}
+        initial={{ name: '', icon: 'sparkle', date: null, yearly: true, budget: null, reserve: false, ...(item || {}), icon: resolveIcon(item?.icon || 'sparkle'), budget: item?.budget || null }}
         fields={[
-          { key: 'icon', type: 'choice', label: t('plans.icon'), options: ['🎉', '🎂', '💐', '🎄', '💍', '🕌', '✈️', '📅'].map((i) => ({ value: i, label: i })) },
+          { key: 'icon', type: 'choice', label: t('plans.icon'), options: EVENT_ICONS.map((i) => ({ value: i, label: <Glyph name={i} /> })) },
           { key: 'name', type: 'text', label: t('plans.name'), placeholder: t('plans.eventPlaceholder') },
           { key: 'date', type: 'date', label: t('plans.date') },
           { key: 'yearly', type: 'toggle', label: t('plans.yearly') },
@@ -361,7 +362,7 @@ function PlanForm({ kind, item, onClose }) {
         { key: 'amount', type: 'amount', label: t('onb.rec.amount'), tone: 'expense' },
         { key: 'categoryId', type: 'category', kind: 'expense', label: t('tx.category') },
       ]}
-      onSubmit={(v) => submit({ ...v, name: v.name?.trim() || '', icon: findCategory(state, v.categoryId)?.icon || '⚡' })}
+      onSubmit={(v) => submit({ ...v, name: v.name?.trim() || '', icon: categoryIcon(findCategory(state, v.categoryId)) })}
     />
   );
 }

@@ -9,10 +9,11 @@ import { categoryName } from '../i18n/index.js';
 import { Empty } from '../ui/TxList.jsx';
 import { useT } from '../ui/hooks.js';
 import { SubHeader } from './MoreScreen.jsx';
+import { Glyph, categoryIcon } from '../ui/glyphs.jsx';
 import { PeriodSwitch } from './OperationsScreen.jsx';
 
-/** Цвета категорий: различимы и в светлой, и в тёмной теме. */
-const PALETTE = ['#e07a3f', '#3b82f6', '#22a06b', '#d946ef', '#eab308', '#ef4444', '#14b8a6', '#8b5cf6', '#f97316', '#64748b'];
+/** Цвета категорий: приглушённые, природные — различимы в обеих темах, без неона. */
+const PALETTE = ['#3f7a63', '#4f6d8f', '#c48a22', '#b4553f', '#8a6a8f', '#7a8450', '#a8775a', '#6b7a86', '#b07a85', '#5f8a8b'];
 
 /** Кольцевая диаграмма на SVG без библиотек. */
 function Donut({ rows, total, center }) {
@@ -66,7 +67,7 @@ export function StatsScreen({ onBack }) {
   const sum = totals(state, period.start, period.end);
   const compare = offset === 0 ? comparePeriods(state, today) : null;
   const name = (id) => (id === '__rest' ? t('stats.rest') : categoryName(findCategory(state, id), lang));
-  const icon = (id) => (id === '__rest' ? '…' : findCategory(state, id)?.icon || '📦');
+  const icon = (id) => (id === '__rest' ? 'dots' : categoryIcon(findCategory(state, id)));
 
   return (
     <>
@@ -80,14 +81,14 @@ export function StatsScreen({ onBack }) {
 
       {compare?.diffPct != null && (
         <div className={`onb-note${compare.diffPct > 0 ? ' warn' : ''}`}>
-          {compare.diffPct > 0 ? '📈' : '📉'}{' '}
+          <Glyph name={compare.diffPct > 0 ? 'trendUp' : 'trendDown'} />
           {t(compare.diffPct > 0 ? 'stats.more' : 'stats.less', { pct: Math.abs(compare.diffPct), n: period.daysElapsed })}
           <div className="tx-sub">{t('stats.compareHint', { now: money(compare.current), before: money(compare.previous) })}</div>
         </div>
       )}
 
       {rows.length === 0 ? (
-        <Empty icon="📊" text={t('stats.empty')} />
+        <Empty icon="chart" text={t('stats.empty')} />
       ) : (
         <div className="card stats">
           <Donut rows={rows} total={sum.expense || 1} center={formatShort(sum.expense, '', lang)} />
@@ -95,7 +96,7 @@ export function StatsScreen({ onBack }) {
             {rows.map((r) => (
               <div key={r.categoryId} className="legend-row">
                 <span className="dot" style={{ background: r.color }} />
-                <span className="legend-name">{icon(r.categoryId)} {name(r.categoryId)}</span>
+                <span className="legend-name"><Glyph name={icon(r.categoryId)} />{name(r.categoryId)}</span>
                 <span className="legend-pct">{Math.round((r.amount / (sum.expense || 1)) * 100)}%</span>
                 <span className="legend-val">{money(r.amount)}</span>
               </div>

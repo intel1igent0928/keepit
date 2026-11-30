@@ -1,24 +1,31 @@
-import { initData, telegramUser } from './telegram/tg.js';
+import { initData } from './telegram/tg.js';
 
-/** Адрес бэкенда — из переменной сборки (TODO 6.2), а не localhost в коде. */
+/** Адрес бэкенда — из переменной сборки (TODO 6.2), а не localhost в коде. Пусто — приложение работает без сервера. */
 export const BACKEND_URL = (import.meta.env?.VITE_BACKEND_URL || '').replace(/\/$/, '');
 
 /**
- * Отзыв / идея. Возвращает { ok, error }. Ошибку показываем честно,
- * а не «Спасибо!», как раньше (баг #6).
+ * POST на бэкенд с подписью Telegram (initData). Кто пишет, сервер узнаёт из подписи,
+ * а не из тела запроса. Возвращает { ok, data } или { ok: false, error } — ошибку показываем честно.
  */
-export async function sendFeedback(text) {
+export async function apiPost(path, body) {
   if (!BACKEND_URL) return { ok: false, error: 'no_backend' };
-  const user = telegramUser();
   try {
-    const res = await fetch(`${BACKEND_URL}/api/feedback`, {
+    const res = await fetch(`${BACKEND_URL}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData() },
-      body: JSON.stringify({ text, user_id: user?.id || 0, user_name: user?.username || 'Аноним' }),
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    return res.ok && data.ok !== false ? { ok: true } : { ok: false, error: data.error || `HTTP ${res.status}` };
+    if (res.ok && data.ok !== false) return { ok: true, data };
+    const detail = typeof data.detail === 'string' ? data.detail : data.error;
+    return { ok: false, error: detail || `HTTP ${res.status}` };
   } catch (e) {
     return { ok: false, error: e?.message || 'network' };
   }
 }
+
+/** Отзыв / идея (баг #6: при ошибке — честное сообщение, а не «Спасибо!»). */
+export const sendFeedback = (text) => apiPost('/api/feedback', { text });
+
+/** Расписание напоминаний бота (TODO 6.7). */
+export const syncReminders = (payload) => apiPost('/api/reminders', payload);

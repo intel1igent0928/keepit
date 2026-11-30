@@ -12,6 +12,9 @@ import { useNav } from '../ui/nav.js';
 import { useToast } from '../ui/Toast.jsx';
 import { dateLocale, txView } from '../ui/txView.js';
 import { saveFile } from '../ui/download.js';
+import { Money } from '../ui/anim.jsx';
+import { Band } from '../ui/Band.jsx';
+import { Glyph, categoryIcon } from '../ui/glyphs.jsx';
 
 /** «25 ноя – 24 дек» */
 export function periodLabel(period, lang) {
@@ -99,24 +102,27 @@ export function OperationsScreen() {
 
   return (
     <>
-      <header className="screen-head">
-        <h1 className="h1">{t('tab.operations')}</h1>
-        <button type="button" className="link" onClick={exportCsv} disabled={!txs.length}>
-          ⬇ CSV
-        </button>
-      </header>
+      <Band variant="ops">
+        <div className="band-top">
+          <span className="band-title">{t('tab.operations')}</span>
+          <button type="button" className="glass glass-pill" onClick={exportCsv} disabled={!txs.length}>
+            <Glyph name="download" /> CSV
+          </button>
+        </div>
+        <PeriodSwitch offset={offset} setOffset={setOffset} period={period} />
+        <div className="band-totals">
+          <div><span>{t('ops.spent')}</span><b>−<Money value={totals.expense} bare /></b></div>
+          <div><span>{t('ops.earned')}</span><b className="in">+<Money value={totals.income} bare /></b></div>
+        </div>
+      </Band>
 
-      <PeriodSwitch offset={offset} setOffset={setOffset} period={period} />
-
-      <div className="totals">
-        <div><span className="tx-sub">{t('ops.spent')}</span><b>−{formatMoney(totals.expense, currency, lang)}</b></div>
-        <div><span className="tx-sub">{t('ops.earned')}</span><b className="pos">+{formatMoney(totals.income, currency, lang)}</b></div>
-      </div>
-
-      <div className="search-row">
-        <input className="note-input search" type="search" value={query} placeholder={`🔍 ${t('ops.search')}`} onChange={(e) => setQuery(e.target.value)} />
+      <div className="search-card overlap">
+        <span className="search-wrap">
+          <Glyph name="search" />
+          <input className="note-input search" type="search" value={query} placeholder={t('ops.search')} onChange={(e) => setQuery(e.target.value)} />
+        </span>
         <button type="button" className={`chip${filtersOn ? ' active' : ''}`} onClick={() => setShowFilters(!showFilters)}>
-          ⚙️ {t('ops.filters')}{filtersOn ? ` · ${filtersOn}` : ''}
+          <Glyph name="filter" /> {t('ops.filters')}{filtersOn ? ` · ${filtersOn}` : ''}
         </button>
       </div>
 
@@ -135,13 +141,13 @@ export function OperationsScreen() {
           <Choice
             value={accountId}
             onChange={setAccountId}
-            options={[{ value: '', label: t('ops.allAccounts') }, ...state.accounts.map((a) => ({ value: a.id, label: `${a.icon} ${accountName(a, lang)}` }))]}
+            options={[{ value: '', label: t('ops.allAccounts') }, ...state.accounts.map((a) => ({ value: a.id, label: <><Glyph name={a.type === 'savings' ? 'piggy' : 'wallet'} /> {accountName(a, lang)}</> }))]}
           />
           {usedCategories.length > 0 && (
             <Choice
               value={categoryId}
               onChange={setCategoryId}
-              options={[{ value: '', label: t('ops.allCategories') }, ...usedCategories.map((c) => ({ value: c.id, label: `${c.icon} ${categoryName(c, lang)}` }))]}
+              options={[{ value: '', label: t('ops.allCategories') }, ...usedCategories.map((c) => ({ value: c.id, label: <><Glyph name={categoryIcon(c)} /> {categoryName(c, lang)}</> }))]}
             />
           )}
           {filtersOn > 0 && (
@@ -158,7 +164,7 @@ export function OperationsScreen() {
         onOpen={(tx) => nav.openTx(tx)}
         empty={
           <Empty
-            icon={query || filtersOn ? '🔍' : '🧾'}
+            icon={query || filtersOn ? 'search' : 'receipt'}
             text={query || filtersOn ? t('ops.nothingFound') : t('home.empty')}
           />
         }

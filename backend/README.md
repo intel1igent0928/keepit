@@ -1,91 +1,47 @@
-# KeepIt Backend — Инструкция запуска
+# KeepIt — бэкенд бота
 
-## Что это?
-FastAPI сервер, который принимает запросы от Mini App и отправляет уведомления пользователю через Telegram Bot API. Пользователю ничего настраивать не нужно — всё работает автоматически.
+FastAPI на Vercel. Делает три вещи: принимает отзывы из приложения, хранит расписание напоминаний и раз в день утром рассылает их ботом. Деньги, операции и планы на сервер **не попадают** — они в Telegram CloudStorage и на телефоне.
 
-## Архитектура
 ```
-Telegram → Mini App → POST /notify → FastAPI → Telegram Bot API → Пользователь
+Mini App ──(initData, подпись Telegram)──► /api/feedback, /api/reminders
+Vercel Cron (08:00 Ташкент) ─────────────► /api/cron ──► Telegram: «🔔 На сегодня…» + кнопка «Открыть KeepIt»
+Telegram ──(secret_token)────────────────► /webhook: /start, ответ админа на отзыв
 ```
 
-## Шаг 1 — Создай бота
-1. Открой [@BotFather](https://t.me/BotFather) в Telegram
-2. Отправь `/newbot`
-3. Придумай имя: `KeepIt Finance Bot`
-4. Придумай username: `keepit_finance_bot`
-5. Скопируй **токен**: `1234567890:AAxxxxxxxx...`
+## Безопасность
+- Пользователь определяется **только** по подписанному `initData` (заголовок `X-Telegram-Init-Data`). Подделать `user_id` в теле запроса нельзя.
+- `/webhook` принимает запросы только с заголовком `X-Telegram-Bot-Api-Secret-Token`, равным `WEBHOOK_SECRET`.
+- `/api/cron` — только с `Authorization: Bearer CRON_SECRET` (так его вызывает Vercel).
+- CORS открыт только для адреса приложения (`WEBAPP_URL`, `ALLOWED_ORIGINS`).
+- Все тексты экранируются для HTML: `<` и `&` в отзыве больше не ломают сообщение.
+- Старых открытых `/notify…` больше нет.
 
-## Шаг 2 — Настрой сервер
+## Переменные окружения
+Все — в `.env.example` с пояснениями. Обязательные: `BOT_TOKEN`, `WEBHOOK_SECRET`, `CRON_SECRET`, `ADMIN_CHAT_ID`, `WEBAPP_URL`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`.
+`GET /health` показывает, каких переменных не хватает.
 
-```bash
+## Деплой на Vercel
+1. Новый проект из этого репозитория, **Root Directory = `backend`**.
+2. Storage → подключи **Upstash Redis / Vercel KV** — переменные `KV_REST_API_*` появятся сами.
+3. Settings → Environment Variables — заполни остальные переменные из `.env.example`.
+4. Deploy. Cron из `vercel.json` (`0 3 * * *` = 08:00 по Ташкенту) включится автоматически.
+5. Подключи вебхук (один раз, подставь свои значения):
+   ```
+   https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<backend>.vercel.app/webhook&secret_token=<WEBHOOK_SECRET>
+   ```
+6. В @BotFather → Bot Settings → Menu Button укажи адрес фронта (`WEBAPP_URL`).
+
+## Фронт
+В проекте фронта создай `.env` с адресом бэкенда:
+```
+VITE_BACKEND_URL=https://<backend>.vercel.app
+```
+Без него приложение работает полностью, только не отправляет отзывы и напоминания.
+
+## Локально и тесты
+```powershell
 cd backend
-
-# Установи зависимости
-pip install -r requirements.txt
-
-# Создай .env файл
-cp .env.example .env
-# Открой .env и вставь свой BOT_TOKEN
+uv run --no-project --python 3.12 --with-requirements requirements-dev.txt python -m pytest -q
+uv run --no-project --python 3.12 --with-requirements requirements.txt --with uvicorn python -m uvicorn main:app --reload
 ```
-
-## Шаг 3 — Запусти
-
-```bash
-# Локально (для разработки)
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
-# Проверь что работает
-curl http://localhost:8000/health
-# → {"status":"ok","bot_configured":true}
-```
-
-## Шаг 4 — Деплой (на сервер)
-
-### Вариант А: Railway.app (бесплатно)
-1. Зайди на [railway.app](https://railway.app)
-2. New Project → Deploy from GitHub
-3. Добавь переменную `BOT_TOKEN` в Settings → Variables
-4. Скопируй URL вида `https://keepit-backend.up.railway.app`
-
-### Вариант Б: VPS (любой)
-```bash
-# На сервере
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000
-
-# С nginx proxy + systemd для автозапуска
-```
-
-## Шаг 5 — Обнови frontend
-
-В файле `app.jsx` измени строку:
-```js
-const BACKEND_URL = 'http://localhost:8000';
-// На:
-const BACKEND_URL = 'https://your-railway-url.up.railway.app';
-```
-
-## API Endpoints
-
-| Метод | URL | Описание |
-|-------|-----|----------|
-| GET | `/health` | Проверка состояния |
-| POST | `/notify` | Отправить произвольное уведомление |
-| POST | `/notify/salary-reminder` | Напоминание о зарплате |
-| POST | `/notify/debt-reminder` | Напоминание о долге |
-| POST | `/notify/event-reminder` | Напоминание о событии |
-
-## Когда отправляются уведомления?
-
-| Событие | Сообщение в боте |
-|---------|------------------|
-| ✅ Зарплата подтверждена | "💰 Зарплата 4М получена! Авто-откложено 2М в копилку" |
-| ⏰ Зарплата ещё не пришла | "⏰ Зарплата ещё не поступила. Напомним завтра" |
-| 💸 Добавлен долг | "💸 Новый долг: Алишер — 500,000 UZS" |
-| ✅ Долг закрыт | "✅ Долг закрыт! Алишер — 500,000 UZS" |
-| 📤 Крупный расход | "📤 Крупный расход: Телефон — 2,000,000 UZS" |
-
-## Важно
-- Пользователь должен **сначала написать боту** (иначе бот не сможет отправить сообщение)
-- Mini App автоматически берёт `tg_user_id` из `window.Telegram.WebApp.initDataUnsafe.user.id`
-- Никакой регистрации не нужно — всё определяется автоматически
+Без `KV_REST_API_*` расписания хранятся в памяти процесса — для разработки этого достаточно.

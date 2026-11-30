@@ -1,5 +1,6 @@
 import { Sheet } from './Sheet.jsx';
 import { useGuard } from './hooks.js';
+import { Glyph } from './glyphs.jsx';
 
 /** Меню действий снизу: работает одинаково в Telegram и в браузере. */
 export function ActionSheet({ title, actions, onClose }) {
@@ -17,7 +18,7 @@ export function ActionSheet({ title, actions, onClose }) {
               a.onClick();
             })}
           >
-            {a.icon && <span className="action-icon">{a.icon}</span>}
+            {a.icon && <span className="action-icon"><Glyph name={a.icon} /></span>}
             {a.label}
           </button>
         ))}

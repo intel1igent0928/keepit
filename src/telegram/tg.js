@@ -48,6 +48,21 @@ export function onThemeChange(callback) {
   };
 }
 
+/** Цвет шапки и фона Telegram под тему приложения — без «полосы» другого цвета сверху. */
+export function setChromeColor(color, headerColor = color) {
+  const w = webApp();
+  if (!inTelegram() || !color) return;
+  try {
+    if (supports('6.1')) {
+      w.setHeaderColor?.(headerColor);
+      w.setBackgroundColor?.(color);
+    }
+    if (supports('7.10')) w.setBottomBarColor?.(color);
+  } catch {
+    /* старый клиент */
+  }
+}
+
 /** Виброотклик: 'light' | 'medium' | 'heavy' | 'select' | 'success' | 'error' | 'warning'. */
 export function haptic(kind = 'light') {
   const h = webApp()?.HapticFeedback;
@@ -94,6 +109,7 @@ export function showMainButton({ text, onClick, enabled = true }) {
   const w = webApp();
   if (!inTelegram() || !w?.MainButton) return null;
   const mb = w.MainButton;
+  paintMainButton(mb);
   mb.setText(text);
   enabled ? mb.enable() : mb.disable();
   mb.onClick(onClick);
@@ -102,6 +118,18 @@ export function showMainButton({ text, onClick, enabled = true }) {
     mb.offClick(onClick);
     mb.hide();
   };
+}
+
+/** Цвет главной кнопки Telegram — как акцент приложения (бирюза), а не стандартный синий. */
+function paintMainButton(mb) {
+  try {
+    const css = getComputedStyle(document.documentElement);
+    const color = css.getPropertyValue('--accent').trim();
+    const textColor = css.getPropertyValue('--accent-on').trim();
+    if (color) mb.setParams?.({ color, text_color: textColor || '#ffffff' });
+  } catch {
+    /* старый клиент */
+  }
 }
 
 /** Поменять текст / доступность уже показанной главной кнопки (без мигания). */

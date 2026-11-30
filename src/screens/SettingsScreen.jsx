@@ -12,6 +12,8 @@ import { useToast } from '../ui/Toast.jsx';
 import { useGuard, useT } from '../ui/hooks.js';
 import { saveFile } from '../ui/download.js';
 import { SubHeader } from './MoreScreen.jsx';
+import { NOTIFY_KINDS, notifySettings } from '../notify/reminders.js';
+import { Glyph, IconTile } from '../ui/glyphs.jsx';
 
 /**
  * 5.7 Настройки: язык, тема, валюта (без удаления данных!), резервная копия, сброс, отзыв.
@@ -24,6 +26,8 @@ export function SettingsScreen({ onBack }) {
   const guard = useGuard();
   const { lang, theme, currency } = state.settings;
   const fileInput = useRef(null);
+  const notify = notifySettings(state);
+  const setNotify = (patch) => actions.updateSettings({ notify: { ...notify, ...patch } });
   const [feedback, setFeedback] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -87,9 +91,9 @@ export function SettingsScreen({ onBack }) {
         value={theme}
         onChange={(value) => actions.updateSettings({ theme: value })}
         options={[
-          { value: 'auto', label: `✨ ${t('onb.theme.auto')}` },
-          { value: 'light', label: `☀️ ${t('onb.theme.light')}` },
-          { value: 'dark', label: `🌙 ${t('onb.theme.dark')}` },
+          { value: 'auto', label: <><Glyph name="auto" /> {t('onb.theme.auto')}</> },
+          { value: 'light', label: <><Glyph name="sun" /> {t('onb.theme.light')}</> },
+          { value: 'dark', label: <><Glyph name="moon" /> {t('onb.theme.dark')}</> },
         ]}
       />
 
@@ -97,24 +101,41 @@ export function SettingsScreen({ onBack }) {
       <Choice value={currency} onChange={changeCurrency} options={Object.keys(CURRENCIES).map((c) => ({ value: c, label: c }))} />
       <div className="field-hint">{t('settings.currencyHint')}</div>
 
+      <div className="h2">{t('settings.notify')}</div>
+      <label className="toggle-row">
+        <span>{t('settings.notifyOn')}</span>
+        <input type="checkbox" className="switch" checked={notify.enabled} onChange={(e) => setNotify({ enabled: e.target.checked })} />
+      </label>
+      {notify.enabled && (
+        <div className="card list notify-kinds">
+          {NOTIFY_KINDS.map((k) => (
+            <label key={k} className="toggle-row flat">
+              <span>{t(`settings.notify.${k}`)}</span>
+              <input type="checkbox" className="switch" checked={notify.kinds[k]} onChange={(e) => setNotify({ kinds: { ...notify.kinds, [k]: e.target.checked } })} />
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="field-hint">{BACKEND_URL ? t('settings.notifyHint') : t('settings.notifyOff')}</div>
+
       <div className="h2">{t('settings.data')}</div>
       <div className="card list">
         <button type="button" className="tx-row" onClick={backup}>
-          <span className="tx-icon">💾</span>
+          <IconTile icon="download" />
           <span className="tx-main"><span className="tx-title">{t('settings.backup')}</span><span className="tx-sub">{t('settings.backupHint')}</span></span>
         </button>
         <button type="button" className="tx-row" onClick={() => fileInput.current?.click()}>
-          <span className="tx-icon">📂</span>
+          <IconTile icon="folder" />
           <span className="tx-main"><span className="tx-title">{t('settings.restore')}</span><span className="tx-sub">{t('settings.restoreHint')}</span></span>
         </button>
         <button type="button" className="tx-row" onClick={reset}>
-          <span className="tx-icon">♻️</span>
+          <IconTile icon="refresh" />
           <span className="tx-main"><span className="tx-title neg">{t('settings.reset')}</span><span className="tx-sub">{t('settings.resetHint')}</span></span>
         </button>
       </div>
       <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => restore(e.target.files?.[0])} />
 
-      <div className="h2">💡 {t('settings.feedback')}</div>
+      <div className="h2">{t('settings.feedback')}</div>
       <textarea
         className="note-input textarea"
         rows={4}
@@ -125,7 +146,7 @@ export function SettingsScreen({ onBack }) {
         disabled={!BACKEND_URL}
       />
       <button type="button" className="btn primary block" disabled={!BACKEND_URL || !feedback.trim() || sending} onClick={send}>
-        {sending ? t('common.loading') : `📤 ${t('settings.feedbackSend')}`}
+        {sending ? t('common.loading') : <><Glyph name="send" /> {t('settings.feedbackSend')}</>}
       </button>
       {!BACKEND_URL && <div className="field-hint">{t('settings.feedbackOff')}</div>}
 

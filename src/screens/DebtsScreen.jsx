@@ -14,6 +14,7 @@ import { useT } from '../ui/hooks.js';
 import { useCrud } from '../ui/nav.js';
 import { dayTitle } from '../ui/txView.js';
 import { SubHeader } from './MoreScreen.jsx';
+import { Glyph, IconTile } from '../ui/glyphs.jsx';
 
 /** 5.5 Долги: итог «мне должны / я должен», возвраты частями, правка, «простить», удаление с «Отменить». */
 export function DebtsScreen({ onBack }) {
@@ -62,7 +63,7 @@ export function DebtsScreen({ onBack }) {
 
       <div className="debt-list">
         {list.length === 0 && (
-          <Empty icon="🤝" text={t(tab === 'closed' ? 'debts.emptyClosed' : 'debts.empty')} />
+          <Empty icon="swap" text={t(tab === 'closed' ? 'debts.emptyClosed' : 'debts.empty')} />
         )}
         {list.map((d) => {
           const overdue = d.dueDate && d.dueDate < today && !d.closed;
@@ -70,7 +71,7 @@ export function DebtsScreen({ onBack }) {
           return (
             <button key={d.id} type="button" className={`card goal${overdue ? ' overdue' : ''}`} onClick={() => setSheet({ kind: 'menu', debt: d })}>
               <div className="goal-head">
-                <span className="goal-icon">{d.direction === 'iOwe' ? '📤' : '📥'}</span>
+                <IconTile icon={d.direction === 'iOwe' ? 'arrowOut' : 'arrowIn'} />
                 <span className="goal-name">{d.person}</span>
                 <span className={`goal-pct ${d.direction === 'iOwe' ? 'neg' : 'pos'}`}>{money(d.remaining)}</span>
               </div>
@@ -79,7 +80,7 @@ export function DebtsScreen({ onBack }) {
               )}
               <div className="goal-foot">
                 <span>{d.writtenOff ? t('debts.writtenOff') : t('debts.repaidOf', { repaid: money(d.repaid), amount: money(d.amount) })}</span>
-                {d.dueDate && <span className={overdue ? 'neg' : ''}>{overdue ? '⚠️ ' : ''}{dayTitle(d.dueDate, today, lang)}</span>}
+                {d.dueDate && <span className={overdue ? 'neg' : ''}>{overdue && <Glyph name="alert" />}{dayTitle(d.dueDate, today, lang)}</span>}
               </div>
               {d.note && <div className="goal-hint">{d.note}</div>}
             </button>
@@ -92,7 +93,7 @@ export function DebtsScreen({ onBack }) {
           title={t('debts.add')}
           initial={{ direction: 'owedToMe', person: '', amount: null, dueDate: null, note: '', affectsBalance: true }}
           fields={[
-            { key: 'direction', type: 'choice', label: t('debts.direction'), options: [{ value: 'owedToMe', label: `📥 ${t('debts.gave')}` }, { value: 'iOwe', label: `📤 ${t('debts.took')}` }] },
+            { key: 'direction', type: 'choice', label: t('debts.direction'), options: [{ value: 'owedToMe', label: <><Glyph name="arrowOut" /> {t('debts.gave')}</> }, { value: 'iOwe', label: <><Glyph name="arrowIn" /> {t('debts.took')}</> }] },
             { key: 'person', type: 'text', label: t('debts.person'), placeholder: t('debts.personPlaceholder') },
             { key: 'amount', type: 'amount', label: t('onb.rec.amount') },
             { key: 'dueDate', type: 'date', label: t('debts.dueDate'), optional: true, min: today },
@@ -111,10 +112,10 @@ export function DebtsScreen({ onBack }) {
           title={`${sheet.debt.person} · ${money(sheet.debt.remaining)}`}
           onClose={() => setSheet(null)}
           actions={[
-            !sheet.debt.closed && { icon: '💸', label: t(sheet.debt.direction === 'iOwe' ? 'debts.repayMine' : 'debts.repayTheirs'), onClick: () => setSheet({ kind: 'repay', debt: sheet.debt }) },
-            { icon: '✏️', label: t('common.edit'), onClick: () => setSheet({ kind: 'edit', debt: sheet.debt }) },
-            !sheet.debt.closed && { icon: '🕊️', label: t('debts.writeOff'), onClick: () => crud.run(actions.writeOffDebt(sheet.debt.id), t('debts.writtenOff')) },
-            { icon: '🗑', label: t('common.delete'), danger: true, onClick: () => remove(sheet.debt) },
+            !sheet.debt.closed && { icon: 'cash', label: t(sheet.debt.direction === 'iOwe' ? 'debts.repayMine' : 'debts.repayTheirs'), onClick: () => setSheet({ kind: 'repay', debt: sheet.debt }) },
+            { icon: 'edit', label: t('common.edit'), onClick: () => setSheet({ kind: 'edit', debt: sheet.debt }) },
+            !sheet.debt.closed && { icon: 'feather', label: t('debts.writeOff'), onClick: () => crud.run(actions.writeOffDebt(sheet.debt.id), t('debts.writtenOff')) },
+            { icon: 'trash', label: t('common.delete'), danger: true, onClick: () => remove(sheet.debt) },
           ]}
         />
       )}
@@ -133,7 +134,7 @@ export function DebtsScreen({ onBack }) {
             if (!res.ok) return toast.error(res.error);
             haptic('success');
             return toast.show({
-              text: `🤝 ${debt.person} ${money(amount)}`,
+              text: `${debt.person} ${money(amount)}`,
               action: { label: t('common.undo'), onClick: () => actions.deleteTransaction(res.tx.id) },
             });
           }}

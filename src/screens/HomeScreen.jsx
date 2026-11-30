@@ -13,7 +13,11 @@ import { QuickTemplates } from '../ui/QuickTemplates.jsx';
 import { TxList } from '../ui/TxList.jsx';
 import { useGuard, useT } from '../ui/hooks.js';
 import { useNav } from '../ui/nav.js';
-import { dayTitle } from '../ui/txView.js';
+import { dateLocale, dayTitle } from '../ui/txView.js';
+import { Money } from '../ui/anim.jsx';
+import { Band } from '../ui/Band.jsx';
+import { IconInfo } from '../ui/icons.jsx';
+import { Glyph, IconTile } from '../ui/glyphs.jsx';
 
 /**
  * 5.2 Главная, сверху вниз: «Можно потратить сегодня» → «Нужно подтвердить» → быстрые траты →
@@ -29,25 +33,20 @@ export function HomeScreen() {
   const money = (v, opts) => formatMoney(v, currency, lang, opts);
   const [breakdown, setBreakdown] = useState(false);
 
-  const over = sum.leftToday < 0;
-  const daysText = sum.period.mode === 'month'
-    ? t('onb.sum.untilMonthEnd', { n: sum.period.daysLeft })
-    : t('home.daysUntilPay', { n: sum.period.daysLeft });
+  const dateText = new Intl.DateTimeFormat(dateLocale(lang), { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date());
 
   return (
     <>
-      <div className={`card hero${over ? ' over' : ''}`}>
-        <div className="label">{over ? t('home.overToday') : t('home.canSpendToday')}</div>
-        <div className="big">{money(Math.abs(sum.leftToday))}</div>
-        <div className="sub">
-          {t('home.limitToday', { amount: money(sum.perDay) })} · {daysText}
+      <TodayBand sum={sum} dateText={dateText} onExplain={() => setBreakdown(true)} />
+
+      <div className="balance-card overlap">
+        <div className="stat">
+          <span className="stat-label"><i />{t('home.wallet')}</span>
+          <span className="stat-value"><Money value={sum.wallet} /></span>
         </div>
-        <div className="hero-row">
-          <span>{t('home.wallet')}: <b>{money(sum.wallet)}</b></span>
-          <span>{t('home.savings')}: <b>{money(sum.savings)}</b></span>
-        </div>
-        <button type="button" className="hero-link" onClick={() => setBreakdown(true)}>
-          {t('home.howCalculated')} ›
+        <button type="button" className="stat savings" onClick={() => nav.go('savings')}>
+          <span className="stat-label"><i />{t('home.savings')}</span>
+          <span className="stat-value"><Money value={sum.savings} /></span>
         </button>
       </div>
 
@@ -74,6 +73,44 @@ export function HomeScreen() {
   );
 }
 
+/**
+ * Витрина дня: дата и срок до выплаты, крупно — сколько ещё можно сегодня,
+ * золотая полоса «осталось от лимита». Перерасход — кирпичным. Цифры плавно перетекают.
+ */
+function TodayBand({ sum, dateText, onExplain }) {
+  const t = useT();
+  const { currency } = useStore((s) => s.settings);
+  const over = sum.leftToday < 0;
+  const share = sum.perDay <= 0 ? 0 : over ? 1 : Math.max(0, Math.min(1, sum.leftToday / sum.perDay));
+  return (
+    <Band className={over ? 'over' : ''}>
+      <div className="band-top">
+        <span className="band-date">{dateText}</span>
+        <span className="glass glass-pill">
+          {sum.period.mode === 'month' ? t('home.pillMonth') : t('home.pillPay')} <b>{t('home.daysLeft', { n: sum.period.daysLeft })}</b>
+        </span>
+      </div>
+      <div className="band-label">
+        <span>{over ? t('home.overToday') : t('home.canSpendToday')}</span>
+        <button type="button" className="glass glass-btn" onClick={onExplain} aria-label={t('home.howCalculated')}>
+          <IconInfo />
+        </button>
+      </div>
+      <div className="band-amount">
+        <span className="band-value"><Money value={sum.leftToday} abs bare /></span>
+        <span className="band-cur">{currency}</span>
+      </div>
+      <div className="band-track">
+        <div className="band-fill" style={{ width: `${share * 100}%` }} />
+      </div>
+      <div className="band-caption">
+        <span>{t('home.limitShort')} <b><Money value={sum.perDay} bare /></b></span>
+        <span>{t('home.spentShort')} <b><Money value={Math.max(0, sum.spentToday)} bare /></b></span>
+      </div>
+    </Band>
+  );
+}
+
 /** Студент: «деньги на N дней» закончились — одна кнопка, чтобы начать новый период. */
 function AllowanceExpired({ period }) {
   const t = useT();
@@ -84,7 +121,7 @@ function AllowanceExpired({ period }) {
   return (
     <div className="card confirm-card">
       <div className="confirm-head">
-        <span className="confirm-icon">🎓</span>
+        <IconTile icon="education" />
         <span className="confirm-main">
           <b>{t('home.allowanceOver', { n: allowance.days })}</b>
           <span className="tx-sub">{t('home.allowanceOverHint')}</span>
@@ -99,14 +136,14 @@ function AllowanceExpired({ period }) {
             nav.openTx(null, 'income', { categoryId: 'allowance' });
           }}
         >
-          💵 {t('home.allowanceNew')}
+          <Glyph name="coins" /> {t('home.allowanceNew')}
         </button>
       </div>
     </div>
   );
 }
 
-const KIND_ICON = { income: '💰', autosave: '🏦', recurring: '📌', installment: '🎓' };
+const KIND_ICON = { income: 'salary', autosave: 'piggy', recurring: 'repeat', installment: 'education' };
 
 function dueText(t, item, today) {
   if (item.kind === 'autosave') return t('rel.today'); // созревает в день, когда пришла зарплата
@@ -154,9 +191,9 @@ function ConfirmCard({ item }) {
     const res = actions.confirmPlanItem(item.key, overrides);
     if (!res.ok) return toast.error(res.error);
     haptic('success');
-    const sign = item.kind === 'income' ? '+' : item.kind === 'autosave' ? '→ 🏦 ' : '−';
+    const sign = item.kind === 'income' ? '+' : item.kind === 'autosave' ? '→ ' : '−';
     return toast.show({
-      text: `✓ ${itemTitle(t, item)} ${sign}${formatMoney(res.tx.amount, currency, lang)}`,
+      text: `${itemTitle(t, item)} ${sign}${formatMoney(res.tx.amount, currency, lang)}`,
       action: { label: t('common.undo'), onClick: () => actions.deleteTransaction(res.tx.id) },
     });
   };
@@ -165,16 +202,16 @@ function ConfirmCard({ item }) {
   return (
     <div className={`card confirm-card${item.status === 'overdue' ? ' overdue' : ''}`}>
       <div className="confirm-head">
-        <span className="confirm-icon">{item.icon || KIND_ICON[item.kind]}</span>
+        <IconTile icon={item.kind === 'autosave' ? 'piggy' : item.icon || KIND_ICON[item.kind]} />
         <span className="confirm-main">
           <b>{itemTitle(t, item)}</b>
-          <span className="tx-sub">{t(`plan.q.${verb}`)} · {dueText(t, item, today)}</span>
+          <span className={`tx-sub${item.status === 'overdue' ? ' warn-text' : ''}`}>{dueText(t, item, today)}</span>
         </span>
         <span className={`confirm-amount ${item.kind === 'income' ? 'income' : ''}`}>{formatMoney(item.amount, currency, lang)}</span>
       </div>
       <div className="confirm-actions">
         <button type="button" className="btn primary" onClick={guard(() => confirm())}>
-          ✓ {t(`plan.btn.${verb}`)}
+          <Glyph name="check" /> {t(`plan.btn.${verb}`)}
         </button>
         <button type="button" className="btn ghost" onClick={() => setMode('amount')}>
           {t('plan.otherAmount')}
@@ -211,7 +248,7 @@ function ConfirmCard({ item }) {
           onClose={() => setMode(null)}
           actions={[
             {
-              icon: '⏰',
+              icon: 'clock',
               label: t('plan.remindTomorrow'),
               onClick: () => {
                 const res = actions.snoozePlanItem(item.key, addDays(today, 1));
@@ -219,7 +256,7 @@ function ConfirmCard({ item }) {
               },
             },
             item.kind !== 'income' && {
-              icon: '⏭️',
+              icon: 'skip',
               label: t('plan.skipMonth'),
               danger: true,
               onClick: () => {
@@ -233,7 +270,7 @@ function ConfirmCard({ item }) {
               },
             },
             item.kind === 'income' && {
-              icon: '🙅',
+              icon: 'close',
               label: t('plan.notCome'),
               danger: true,
               onClick: () => {
@@ -263,14 +300,14 @@ function LeftoverCard({ leftover }) {
     if (!res.ok) return toast.error(res.error);
     haptic('success');
     return toast.show({
-      text: `🏦 +${formatMoney(res.tx.amount, currency, lang)}`,
+      text: `${t('tx.toSavings')} +${formatMoney(res.tx.amount, currency, lang)}`,
       action: { label: t('common.undo'), onClick: () => actions.deleteTransaction(res.tx.id) },
     });
   };
   return (
     <div className="card confirm-card">
       <div className="confirm-head">
-        <span className="confirm-icon">🎉</span>
+        <IconTile icon="sparkle" />
         <span className="confirm-main">
           <b>{t('home.leftover', { amount: formatMoney(leftover.amount, currency, lang) })}</b>
           <span className="tx-sub">{t('home.leftoverHint')}</span>
@@ -278,7 +315,7 @@ function LeftoverCard({ leftover }) {
       </div>
       <div className="confirm-actions">
         <button type="button" className="btn primary" onClick={guard(() => save(leftover.amount))}>
-          🏦 {t('home.leftoverSave')}
+          <Glyph name="piggy" /> {t('home.leftoverSave')}
         </button>
         <button type="button" className="btn ghost" onClick={() => setEditing(true)}>
           {t('plan.otherAmount')}
@@ -318,10 +355,10 @@ function Upcoming({ items, today }) {
       <div className="card list">
         {soon.map((i) => (
           <div key={i.key} className="tx-row static">
-            <span className="tx-icon">{i.icon || KIND_ICON[i.kind]}</span>
+            <IconTile icon={i.icon || KIND_ICON[i.kind]} />
             <span className="tx-main">
               <span className="tx-title">{itemTitle(t, i)}</span>
-              <span className="tx-sub">{dayTitle(i.dueDate, today, lang)} · {dueText(t, i, today)}</span>
+              <span className="tx-sub">{dayTitle(i.dueDate, today, lang)}</span>
             </span>
             <span className={`tx-amount ${i.kind === 'income' ? 'income' : ''}`}>
               {i.kind === 'income' ? '+' : '−'}{formatMoney(i.amount, currency, lang)}
@@ -330,10 +367,10 @@ function Upcoming({ items, today }) {
         ))}
         {events.map((e) => (
           <div key={e.id} className="tx-row static">
-            <span className="tx-icon">{e.icon || '🎉'}</span>
+            <IconTile icon={e.icon || 'sparkle'} />
             <span className="tx-main">
               <span className="tx-title">{e.name}</span>
-              <span className="tx-sub">{dayTitle(e.nextDate, today, lang)} · {t(e.daysUntil === 0 ? 'rel.today' : e.daysUntil === 1 ? 'rel.tomorrow' : 'rel.inDays', { n: e.daysUntil })}</span>
+              <span className="tx-sub">{dayTitle(e.nextDate, today, lang)}</span>
             </span>
             {e.budget > 0 && <span className="tx-amount neutral">{formatMoney(e.budget, currency, lang)}</span>}
           </div>
@@ -355,25 +392,25 @@ function Breakdown({ sum, onClose }) {
         <div className="row"><span>{t('home.wallet')}</span><span className="val">{money(sum.wallet)}</span></div>
         {sum.obligationItems.map((i) => (
           <div key={i.key} className="row sub-row">
-            <span>{i.icon || KIND_ICON[i.kind]} {itemTitle(t, i)} · {dayTitle(i.dueDate, today, lang)}</span>
+            <span><Glyph name={i.icon || KIND_ICON[i.kind]} />{itemTitle(t, i)} · {dayTitle(i.dueDate, today, lang)}</span>
             <span className="val neg">−{money(i.amount)}</span>
           </div>
         ))}
         {sum.debtsDueList.map((d) => (
           <div key={d.id} className="row sub-row">
-            <span>🤝 {d.person}</span>
+            <span><Glyph name="swap" />{d.person}</span>
             <span className="val neg">−{money(d.remaining)}</span>
           </div>
         ))}
         {sum.eventsReserveList.map((e) => (
           <div key={e.id} className="row sub-row">
-            <span>{e.icon || '🎉'} {e.name}</span>
+            <span><Glyph name={e.icon || 'sparkle'} />{e.name}</span>
             <span className="val neg">−{money(e.budget)}</span>
           </div>
         ))}
         {sum.dailyRows.filter((r) => r.reserve > 0).map((r) => (
           <div key={r.id} className="row sub-row">
-            <span>{r.icon || '🍽️'} {r.name} · {money(r.amount)} × {r.futureDays}{r.todayLeft ? ' + ' + t('rel.today').toLowerCase() : ''}</span>
+            <span><Glyph name={r.icon || 'lunch'} />{r.name} · {money(r.amount)} × {r.futureDays}{r.todayLeft ? ' + ' + t('rel.today').toLowerCase() : ''}</span>
             <span className="val neg">−{money(r.reserve)}</span>
           </div>
         ))}
@@ -384,7 +421,7 @@ function Breakdown({ sum, onClose }) {
       <p className="sheet-sub left">{t('home.breakdownHint')}</p>
       {sum.avgPerDay > 0 && (
         <div className={`onb-note${sum.forecast < 0 ? ' warn' : ''}`}>
-          📈 {t(sum.forecast < 0 ? 'home.forecastBad' : 'home.forecast', { amount: money(Math.abs(sum.forecast)), avg: money(sum.avgPerDay) })}
+          <Glyph name={sum.forecast < 0 ? 'trendDown' : 'trendUp'} />{t(sum.forecast < 0 ? 'home.forecastBad' : 'home.forecast', { amount: money(Math.abs(sum.forecast)), avg: money(sum.avgPerDay) })}
         </div>
       )}
     </Sheet>

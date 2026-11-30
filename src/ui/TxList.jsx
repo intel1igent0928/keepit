@@ -6,16 +6,22 @@ import { formatMoney } from '../domain/money.js';
 import { groupByDay } from '../domain/report.js';
 import { dayTitle, txView } from './txView.js';
 import { useT } from './hooks.js';
+import { IconTile } from './glyphs.jsx';
 
-export function TxRow({ tx, onOpen }) {
+/** Только что добавленная операция мягко подсвечивается — видно, что запись появилась. */
+const isFresh = (tx) => Date.now() - Date.parse(tx.updatedAt || tx.createdAt) < 1500;
+
+export function TxRow({ tx, onOpen, showDate = false }) {
   const state = useStore((s) => s);
-  const v = txView(state, tx, state.settings.lang);
+  const { lang } = state.settings;
+  const v = txView(state, tx, lang);
+  const sub = showDate ? `${v.subtitle} · ${dayTitle(tx.date, todayISO(), lang, { short: true })}` : v.subtitle;
   return (
-    <button type="button" className="tx-row" onClick={() => onOpen(tx)}>
-      <span className="tx-icon">{v.icon}</span>
+    <button type="button" className={`tx-row${isFresh(tx) ? ' fresh' : ''}`} onClick={() => onOpen(tx)}>
+      <IconTile icon={v.icon} />
       <span className="tx-main">
         <span className="tx-title">{v.title}</span>
-        <span className="tx-sub">{v.subtitle}</span>
+        <span className="tx-sub">{sub}</span>
       </span>
       <span className={`tx-amount ${v.tone}`}>{v.amountText}</span>
     </button>
@@ -52,14 +58,22 @@ export function TxList({ limit = 5, onOpen }) {
   const transactions = useStore((s) => s.transactions);
   const t = useT();
   const txs = useMemo(() => sortTransactions(transactions).slice(0, limit), [transactions, limit]);
-  return <TxGroups txs={txs} onOpen={onOpen} empty={<Empty icon="🧾" text={t('home.empty')} />} />;
+  if (!txs.length) return <Empty icon="receipt" text={t('home.empty')} />;
+  // На главной — один аккуратный блок, дата в подписи (без отдельной карточки на каждый день).
+  return (
+    <div className="card list">
+      {txs.map((tx) => (
+        <TxRow key={tx.id} tx={tx} onOpen={onOpen} showDate />
+      ))}
+    </div>
+  );
 }
 
 /** Пустое состояние с подсказкой (5.8). */
 export function Empty({ icon, text, action }) {
   return (
-    <div className="empty">
-      <div className="empty-icon" aria-hidden="true">{icon}</div>
+    <div className="empty-state">
+      <IconTile icon={icon} className="ic-xl" />
       <p>{text}</p>
       {action}
     </div>

@@ -11,6 +11,9 @@ import { Empty, TxGroups } from '../ui/TxList.jsx';
 import { useT } from '../ui/hooks.js';
 import { useCrud, useNav } from '../ui/nav.js';
 import { dayTitle } from '../ui/txView.js';
+import { Money } from '../ui/anim.jsx';
+import { Band } from '../ui/Band.jsx';
+import { GOAL_ICONS, Glyph, IconTile, resolveIcon } from '../ui/glyphs.jsx';
 
 const savingsId = (state) => state.accounts.find((a) => a.type === 'savings')?.id;
 const walletId = (state) => state.accounts.find((a) => a.type === 'wallet')?.id;
@@ -23,9 +26,9 @@ export function GoalForm({ goal, onClose }) {
   return (
     <FormSheet
       title={goal ? t('sav.editGoal') : t('sav.newGoal')}
-      initial={goal || { icon: '🎯', name: '', target: null, deadline: null }}
+      initial={goal ? { ...goal, icon: resolveIcon(goal.icon) } : { icon: 'target', name: '', target: null, deadline: null }}
       fields={[
-        { key: 'icon', type: 'choice', label: t('plans.icon'), options: ['🎯', '💻', '📱', '🚗', '🏠', '✈️', '🎓', '💍', '🎁', '🛟'].map((i) => ({ value: i, label: i })) },
+        { key: 'icon', type: 'choice', label: t('plans.icon'), options: GOAL_ICONS.map((i) => ({ value: i, label: <Glyph name={i} /> })) },
         { key: 'name', type: 'text', label: t('plans.name'), placeholder: t('onb.sav.goalName') },
         { key: 'target', type: 'amount', label: t('onb.sav.goalTarget') },
         { key: 'deadline', type: 'date', label: t('onb.sav.deadline'), optional: true, min: today },
@@ -64,31 +67,31 @@ export function SavingsScreen() {
 
   return (
     <>
-      <header className="screen-head">
-        <h1 className="h1">{t('tab.savings')}</h1>
-      </header>
-
-      <div className="card hero savings">
-        <div className="label">{t('sav.balance')}</div>
-        <div className="big">{money(summary.balance)}</div>
-        <div className="sub">{t('sav.free', { amount: money(summary.free) })}</div>
-        <div className="hero-actions">
-          <button type="button" onClick={() => nav.openTx(null, 'transfer', { accountId: wal, toAccountId: sav })}>＋ {t('sav.deposit')}</button>
-          <button type="button" onClick={() => nav.openTx(null, 'transfer', { accountId: sav, toAccountId: wal })}>− {t('sav.withdraw')}</button>
+      <Band variant="savings">
+        <div className="band-title">{t('tab.savings')}</div>
+        <div className="band-label"><span>{t('sav.balance')}</span></div>
+        <div className="band-amount">
+          <span className="band-value"><Money value={summary.balance} bare /></span>
+          <span className="band-cur">{currency}</span>
         </div>
-      </div>
+        <div className="band-sub">{t('sav.free', { amount: money(summary.free) })}</div>
+        <div className="band-actions">
+          <button type="button" className="main" onClick={() => nav.openTx(null, 'transfer', { accountId: wal, toAccountId: sav })}>＋ {t('sav.deposit')}</button>
+          <button type="button" className="glass" onClick={() => nav.openTx(null, 'transfer', { accountId: sav, toAccountId: wal })}>− {t('sav.withdraw')}</button>
+        </div>
+      </Band>
 
       <div className="h2 h2-row">
         <span>{t('sav.goals')}</span>
         <button type="button" className="link" onClick={() => setSheet({ kind: 'goal' })}>＋ {t('sav.newGoal')}</button>
       </div>
       {summary.goals.length === 0 && (
-        <Empty icon="🎯" text={t('sav.noGoals')} action={<button type="button" className="btn primary" onClick={() => setSheet({ kind: 'goal' })}>＋ {t('sav.newGoal')}</button>} />
+        <Empty icon="target" text={t('sav.noGoals')} action={<button type="button" className="btn primary" onClick={() => setSheet({ kind: 'goal' })}>＋ {t('sav.newGoal')}</button>} />
       )}
       {summary.goals.map((g) => (
         <button key={g.id} type="button" className="card goal" onClick={() => setSheet({ kind: 'menu', goal: g })}>
           <div className="goal-head">
-            <span className="goal-icon">{g.icon}</span>
+            <IconTile icon={g.icon} />
             <span className="goal-name">{g.name}</span>
             <span className="goal-pct">{g.pct}%</span>
           </div>
@@ -99,42 +102,46 @@ export function SavingsScreen() {
             <span>{t('goal.progress', { saved: money(g.saved), target: money(g.target) })}</span>
             {g.deadline && <span>{dayTitle(g.deadline, today, lang)}</span>}
           </div>
-          {g.monthlyNeeded > 0 && <div className="goal-hint">💡 {t('goal.monthly', { amount: money(g.monthlyNeeded) })}</div>}
-          {g.remaining === 0 && <div className="goal-hint done">🎉 {t('sav.reached')}</div>}
+          {g.monthlyNeeded > 0 && <div className="goal-hint"><Glyph name="bulb" />{t('goal.monthly', { amount: money(g.monthlyNeeded) })}</div>}
+          {g.remaining === 0 && <div className="goal-hint done"><Glyph name="sparkle" />{t('sav.reached')}</div>}
         </button>
       ))}
 
       <div className="h2">{t('sav.auto')}</div>
-      <button type="button" className="card list-btn" onClick={() => nav.go('more', 'plans')}>
-        {autosaves.length
-          ? autosaves.map((p) => (
-              <span key={p.id} className="tx-title">
-                🏦 {p.autoSave.type === 'percent' ? `${p.autoSave.value}%` : money(p.autoSave.value)} · {p.name}
-              </span>
-            ))
-          : <span className="tx-sub">{t('sav.autoNone')}</span>}
-        <span className="link">{t('common.edit')} ›</span>
-      </button>
+      <div className="card list">
+        <button type="button" className="tx-row" onClick={() => nav.go('more', 'plans')}>
+          <IconTile icon="piggy" />
+          <span className="tx-main">
+            <span className="tx-title">
+              {autosaves.length
+                ? autosaves.map((p) => t('sav.autoFrom', { value: p.autoSave.type === 'percent' ? `${p.autoSave.value}%` : money(p.autoSave.value), name: p.name })).join(', ')
+                : t('sav.autoOff')}
+            </span>
+            <span className="tx-sub wrap">{autosaves.length ? t('sav.autoSub') : t('sav.autoNone')}</span>
+          </span>
+          <span className="chevron">›</span>
+        </button>
+      </div>
 
       <div className="h2">{t('sav.history')}</div>
-      <TxGroups txs={history} onOpen={(tx) => nav.openTx(tx)} empty={<Empty icon="🏦" text={t('sav.noHistory')} />} />
+      <TxGroups txs={history} onOpen={(tx) => nav.openTx(tx)} empty={<Empty icon="piggy" text={t('sav.noHistory')} />} />
 
       {sheet?.kind === 'goal' && <GoalForm goal={sheet.goal} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'menu' && (
         <ActionSheet
-          title={`${sheet.goal.icon} ${sheet.goal.name}`}
+          title={sheet.goal.name}
           onClose={() => setSheet(null)}
           actions={[
-            { icon: '＋', label: t('sav.depositGoal'), onClick: () => nav.openTx(null, 'transfer', { accountId: wal, toAccountId: sav, goalId: sheet.goal.id }) },
-            summary.free > 0 && { icon: '↘️', label: t('sav.fromFree', { amount: money(summary.free) }), onClick: () => setSheet({ kind: 'allocate', goal: sheet.goal }) },
-            sheet.goal.saved > 0 && { icon: '−', label: t('sav.withdrawGoal'), onClick: () => nav.openTx(null, 'transfer', { accountId: sav, toAccountId: wal, goalId: sheet.goal.id }) },
-            { icon: '✏️', label: t('common.edit'), onClick: () => setSheet({ kind: 'goal', goal: state.goals.find((x) => x.id === sheet.goal.id) }) },
+            { icon: 'plus', label: t('sav.depositGoal'), onClick: () => nav.openTx(null, 'transfer', { accountId: wal, toAccountId: sav, goalId: sheet.goal.id }) },
+            summary.free > 0 && { icon: 'arrowIn', label: t('sav.fromFree', { amount: money(summary.free) }), onClick: () => setSheet({ kind: 'allocate', goal: sheet.goal }) },
+            sheet.goal.saved > 0 && { icon: 'minus', label: t('sav.withdrawGoal'), onClick: () => nav.openTx(null, 'transfer', { accountId: sav, toAccountId: wal, goalId: sheet.goal.id }) },
+            { icon: 'edit', label: t('common.edit'), onClick: () => setSheet({ kind: 'goal', goal: state.goals.find((x) => x.id === sheet.goal.id) }) },
           ]}
         />
       )}
       {sheet?.kind === 'allocate' && (
         <AmountSheet
-          title={`${sheet.goal.icon} ${sheet.goal.name}`}
+          title={sheet.goal.name}
           subtitle={t('sav.fromFree', { amount: money(summary.free) })}
           initial={Math.min(summary.free, sheet.goal.remaining || summary.free)}
           tone="transfer"
