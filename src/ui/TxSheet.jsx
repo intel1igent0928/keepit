@@ -20,7 +20,7 @@ const SIGN = { expense: '−', income: '+', transfer: '', allocate: '' };
  * Лист «Операция» (3.2 / 3.4): новая трата, доход, перевод — или правка существующей.
  * Сохранить — Telegram MainButton (вне Telegram — своя кнопка). Удаление — с «Отменить» на 5 секунд.
  */
-export function TxSheet({ tx = null, initialType = 'expense', onClose }) {
+export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClose }) {
   const state = useStore((s) => s);
   const actions = useActions();
   const toast = useToast();
@@ -29,7 +29,8 @@ export function TxSheet({ tx = null, initialType = 'expense', onClose }) {
   const { lang, currency } = state.settings;
   const today = todayISO();
 
-  const [draft, setDraft] = useState(() => (tx ? draftFromTx(state, tx) : newDraft(state, { type: initialType, todayIso: today })));
+  // extra — подстановки для новой операции: «Пополнить копилку» (перевод в цель), «Пришли деньги» (доход) и т. п.
+  const [draft, setDraft] = useState(() => (tx ? draftFromTx(state, tx) : { ...newDraft(state, { type: initialType, todayIso: today }), ...extra }));
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const updateAmount = useCallback((fn) => setDraft((d) => ({ ...d, amount: fn(d.amount) })), []);
   const minor = inputToMinor(draft.amount);

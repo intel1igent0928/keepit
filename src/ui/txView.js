@@ -34,7 +34,13 @@ export function txView(state, tx, lang) {
     title = tx.note || t('tx.allocate');
     subtitle = acc(tx.accountId);
   }
-  if (tx.debtId) icon = '🤝';
+  if (tx.debtId) {
+    icon = '🤝';
+    const debt = state.debts.find((d) => d.id === tx.debtId);
+    const role = tx.debtRole === 'principal' ? (debt?.direction === 'iOwe' ? 'tx.debtTook' : 'tx.debtGave') : 'tx.debtRepaid';
+    title = debt?.person || title;
+    subtitle = tx.note ? `${t(role)} · ${tx.note}` : t(role);
+  }
   if (!title) title = t(`tx.${tx.type}`);
 
   const amount = formatMoney(tx.amount, currency, lang);

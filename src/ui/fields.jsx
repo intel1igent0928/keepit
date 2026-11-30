@@ -89,7 +89,7 @@ export function Choice({ options, value, onChange, wrap = true }) {
     <div className={`chips${wrap ? '' : ' nowrap'}`} role="radiogroup">
       {options.map((o) => (
         <button
-          key={o.value}
+          key={String(o.value)}
           type="button"
           role="radio"
           aria-checked={value === o.value}

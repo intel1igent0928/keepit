@@ -106,6 +106,8 @@ function withStatus(state, item, todayIso) {
   let status = 'upcoming';
   if (item.dueDate < todayIso) status = 'overdue';
   else if (item.dueDate <= addDays(todayIso, 1)) status = 'due';
+  // Автонакопление «созревает», когда подтвердили зарплату: оно на сегодня, а не «просрочено с 25-го».
+  if (item.kind === 'autosave') status = 'due';
   if (status !== 'upcoming' && snoozedUntil && snoozedUntil > todayIso) status = 'snoozed';
   return { ...item, amount, status };
 }
@@ -148,7 +150,9 @@ export function confirmPlanItem(state, key, overrides = {}, now = new Date()) {
   const amount = overrides.amount ?? item.amount;
   const date = overrides.date || todayIso; // по умолчанию — день, когда реально заплатил/получил
   const accountId = overrides.accountId || item.accountId;
-  const base = { amount, date, accountId, note: overrides.note ?? '', planKey: key };
+  // Платёж в истории называется как в плане («Телефон»), а не категорией («Связь»).
+  const defaultNote = item.kind === 'recurring' || item.kind === 'installment' ? item.title || '' : '';
+  const base = { amount, date, accountId, note: overrides.note ?? defaultNote, planKey: key };
   const input =
     item.kind === 'income' ? { ...base, type: 'income', categoryId: item.categoryId }
     : item.kind === 'autosave' ? { ...base, type: 'transfer', toAccountId: item.toAccountId, goalId: overrides.goalId ?? item.goalId }

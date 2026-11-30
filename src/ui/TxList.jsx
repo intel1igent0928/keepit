@@ -2,50 +2,66 @@ import { useMemo } from 'react';
 import { useStore } from '../store/hooks.js';
 import { sortTransactions } from '../domain/ledger.js';
 import { todayISO } from '../domain/dates.js';
+import { formatMoney } from '../domain/money.js';
+import { groupByDay } from '../domain/report.js';
 import { dayTitle, txView } from './txView.js';
 import { useT } from './hooks.js';
 
-/** Список операций по дням. Тап по строке — правка (3.4). Полный экран «Операции» — в Фазе 5. */
-export function TxList({ limit = 30, onOpen }) {
+export function TxRow({ tx, onOpen }) {
   const state = useStore((s) => s);
-  const t = useT();
-  const { lang } = state.settings;
+  const v = txView(state, tx, state.settings.lang);
+  return (
+    <button type="button" className="tx-row" onClick={() => onOpen(tx)}>
+      <span className="tx-icon">{v.icon}</span>
+      <span className="tx-main">
+        <span className="tx-title">{v.title}</span>
+        <span className="tx-sub">{v.subtitle}</span>
+      </span>
+      <span className={`tx-amount ${v.tone}`}>{v.amountText}</span>
+    </button>
+  );
+}
+
+/** Операции по дням; totals — показать итог расходов за день. */
+export function TxGroups({ txs, onOpen, totals = false, empty }) {
+  const { lang, currency } = useStore((s) => s.settings);
   const today = todayISO();
-
-  const groups = useMemo(() => {
-    const list = sortTransactions(state.transactions).slice(0, limit);
-    const out = [];
-    for (const tx of list) {
-      if (out.at(-1)?.date !== tx.date) out.push({ date: tx.date, items: [] });
-      out.at(-1).items.push(tx);
-    }
-    return out;
-  }, [state.transactions, limit]);
-
-  if (!groups.length) return <p className="hint">{t('home.empty')}</p>;
-
+  const groups = useMemo(() => groupByDay(txs), [txs]);
+  if (!groups.length) return empty || null;
   return (
     <div className="tx-list">
       {groups.map((g) => (
         <section key={g.date}>
-          <div className="tx-day">{dayTitle(g.date, today, lang)}</div>
+          <div className="tx-day">
+            <span>{dayTitle(g.date, today, lang)}</span>
+            {totals && g.expense > 0 && <span>−{formatMoney(g.expense, currency, lang)}</span>}
+          </div>
           <div className="card list">
-            {g.items.map((tx) => {
-              const v = txView(state, tx, lang);
-              return (
-                <button key={tx.id} type="button" className="tx-row" onClick={() => onOpen(tx)}>
-                  <span className="tx-icon">{v.icon}</span>
-                  <span className="tx-main">
-                    <span className="tx-title">{v.title}</span>
-                    <span className="tx-sub">{v.subtitle}</span>
-                  </span>
-                  <span className={`tx-amount ${v.tone}`}>{v.amountText}</span>
-                </button>
-              );
-            })}
+            {g.items.map((tx) => (
+              <TxRow key={tx.id} tx={tx} onOpen={onOpen} />
+            ))}
           </div>
         </section>
       ))}
+    </div>
+  );
+}
+
+/** Последние операции (главная). */
+export function TxList({ limit = 5, onOpen }) {
+  const transactions = useStore((s) => s.transactions);
+  const t = useT();
+  const txs = useMemo(() => sortTransactions(transactions).slice(0, limit), [transactions, limit]);
+  return <TxGroups txs={txs} onOpen={onOpen} empty={<Empty icon="🧾" text={t('home.empty')} />} />;
+}
+
+/** Пустое состояние с подсказкой (5.8). */
+export function Empty({ icon, text, action }) {
+  return (
+    <div className="empty">
+      <div className="empty-icon" aria-hidden="true">{icon}</div>
+      <p>{text}</p>
+      {action}
     </div>
   );
 }
