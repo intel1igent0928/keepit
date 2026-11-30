@@ -1,0 +1,82 @@
+import { CURRENCIES, SCALE, localeFor, toMinor } from '../domain/money.js';
+
+/**
+ * Состояние поля «Сумма» на своей клавиатуре.
+ *   int   — цифры целой части ('1250000')
+ *   frac  — null (запятой нет) | '' | '5' | '50' — копейки, только для USD/RUB
+ *   fresh — сумма подставлена заранее (план, шаблон): первая цифра заменяет её, а не дописывается
+ *           («Телефон 50 000» → набрал 55000 → 55 000, без стирания).
+ */
+export const EMPTY = Object.freeze({ int: '', frac: null, fresh: false });
+export const MAX_INT_DIGITS = 12;
+
+const fraction = (currency) => CURRENCIES[currency]?.fraction ?? 2;
+export const hasCents = (currency) => fraction(currency) > 0;
+
+export function inputFromMinor(minor, currency = 'UZS', { fresh = true } = {}) {
+  if (!Number.isFinite(minor) || minor <= 0) return EMPTY;
+  const int = String(Math.floor(minor / SCALE));
+  const cents = minor % SCALE;
+  if (!cents || !hasCents(currency)) return { int, frac: null, fresh };
+  return { int, frac: String(cents).padStart(2, '0').replace(/0$/, ''), fresh };
+}
+
+export function inputToMinor({ int, frac }) {
+  const whole = Number(int || '0');
+  const cents = frac ? Number((frac + '00').slice(0, 2)) : 0;
+  return whole * SCALE + cents;
+}
+
+/** key: '0'…'9' | '000' | 'sep' | 'back' | 'clear' */
+export function pressKey(input, key, currency = 'UZS') {
+  if (key === 'clear') return EMPTY;
+  const base = input.fresh && key !== 'back' ? EMPTY : { ...input, fresh: false };
+  const { int, frac } = base;
+
+  if (key === 'back') {
+    if (frac != null) return { int, frac: frac.length ? frac.slice(0, -1) : null, fresh: false };
+    return { int: int.slice(0, -1), frac: null, fresh: false };
+  }
+  if (key === 'sep') {
+    if (!hasCents(currency) || frac != null) return base;
+    return { int: int || '0', frac: '', fresh: false };
+  }
+  if (!/^\d$|^000$/.test(key)) return base;
+
+  if (frac != null) {
+    if (key.length > 1 || frac.length >= fraction(currency)) return base;
+    return { int, frac: frac + key, fresh: false };
+  }
+  if (key === '000' && (int === '' || int === '0')) return base;
+  const next = (int + key).replace(/^0+(?=\d)/, '');
+  if (next.length > MAX_INT_DIGITS) return base;
+  return { int: next, frac: null, fresh: false };
+}
+
+/** Быстрые кнопки «+10K»: прибавляют к тому, что набрано. */
+export function addToInput(input, deltaMinor, currency = 'UZS') {
+  const base = input.fresh ? 0 : inputToMinor(input);
+  const next = inputFromMinor(base + deltaMinor, currency, { fresh: false });
+  return next.int.length > MAX_INT_DIGITS ? input : next;
+}
+
+/** Суммы быстрых кнопок под валюту. */
+const QUICK = { UZS: [10_000, 50_000, 100_000], USD: [10, 50, 100], RUB: [100, 500, 1_000] };
+export const quickAmounts = (currency) => (QUICK[currency] || QUICK.USD).map(toMinor);
+
+function separators(lang) {
+  const parts = new Intl.NumberFormat(localeFor(lang)).formatToParts(12345.6);
+  return {
+    group: parts.find((p) => p.type === 'group')?.value ?? ' ',
+    decimal: parts.find((p) => p.type === 'decimal')?.value ?? ',',
+  };
+}
+
+export const decimalSeparator = (lang) => separators(lang).decimal;
+
+/** «1250000» → «1 250 000»; с копейками — «12,5» (запятая или точка — по языку). */
+export function formatInput({ int, frac }, lang = 'ru') {
+  const { group, decimal } = separators(lang);
+  const intText = (int || '0').replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  return frac == null ? intText : `${intText}${decimal}${frac}`;
+}

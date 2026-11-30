@@ -13,3 +13,4 @@ export * from './events.js';
 export * from './stats.js';
 export * from './budget.js';
 export * from './quick.js';
+export * from './categories.js';

@@ -104,6 +104,14 @@ export function showMainButton({ text, onClick, enabled = true }) {
   };
 }
 
+/** Поменять текст / доступность уже показанной главной кнопки (без мигания). */
+export function updateMainButton({ text, enabled = true }) {
+  const mb = webApp()?.MainButton;
+  if (!inTelegram() || !mb) return;
+  if (text) mb.setText(text);
+  enabled ? mb.enable() : mb.disable();
+}
+
 /** Кнопка «Назад» в шапке Telegram. Возвращает функцию «убрать» или null. */
 export function showBackButton(onClick) {
   const w = webApp();

@@ -1,51 +1,77 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useStore } from './store/hooks.js';
-import { makeT } from './i18n/index.js';
-import { addTransaction, formatMoney, getSummary, toMinor, todayISO, createInitialState } from './domain/index.js';
+import { formatMoney, getSummary, todayISO } from './domain/index.js';
+import { ToastProvider } from './ui/Toast.jsx';
+import { TxSheet } from './ui/TxSheet.jsx';
+import { TxList } from './ui/TxList.jsx';
+import { QuickTemplates, TemplateSheet } from './ui/QuickTemplates.jsx';
+import { useT } from './ui/hooks.js';
 
 /**
- * Временный экран, пока идут Фазы 3–5 (ввод, онбординг, интерфейс).
- * Показывает, что новая логика работает: расчёт главной на примере.
+ * Временная главная (Фаза 3): настоящие цифры, быстрые траты, последние операции и «＋».
+ * Онбординг — Фаза 4, полный интерфейс с вкладками — Фаза 5.
  */
-function demoState(lang) {
-  const now = new Date();
-  const s = createInitialState({ lang, now });
-  const day = Math.min(28, now.getDate());
-  let state = {
-    ...s,
-    incomePlans: [{ id: 'job', name: 'Зарплата', amount: toMinor(4_000_000), days: [25], active: true, accountId: 'wallet', categoryId: 'salary', autoSave: { type: 'fixed', value: toMinor(2_000_000) } }],
-    recurring: [{ id: 'phone', name: 'Телефон', icon: '📱', amount: toMinor(50_000), day: day + 1 > 28 ? 1 : day + 1, active: true, accountId: 'wallet', categoryId: 'phone' }],
-    dailyBudgets: [{ id: 'lunch', name: 'Обед', amount: toMinor(50_000), days: 'workdays', categoryId: 'lunch' }],
-  };
-  state = addTransaction(state, { type: 'income', amount: toMinor(2_000_000), accountId: 'wallet' }, now).state;
-  return state;
-}
-
-export default function App() {
-  const lang = useStore((s) => s.settings.lang);
-  const t = makeT(lang);
+function Home() {
+  const state = useStore((s) => s);
+  const t = useT();
+  const { lang } = state.settings;
   const today = todayISO();
-  const demo = useMemo(() => getSummary(demoState(lang), today), [lang, today]);
-  const money = (v) => formatMoney(v, demo.currency, lang);
+  const sum = useMemo(() => getSummary(state, today), [state, today]);
+  const money = (v) => formatMoney(v, sum.currency, lang);
+
+  // После закрытия листа 0,6 с не открываем новый: второй тап по «Сохранить»
+  // попадал в «＋» (он на том же месте) и открывал лист заново (3.6).
+  const [sheet, setSheetState] = useState(null);
+  const closedAt = useRef(0);
+  const close = useCallback(() => {
+    closedAt.current = Date.now();
+    setSheetState(null);
+  }, []);
+  const setSheet = (next) => {
+    if (Date.now() - closedAt.current > 600) setSheetState(next);
+  };
 
   return (
     <main>
-      <h1 className="h1">{t('dev.title')}</h1>
-      <p className="muted" style={{ marginBottom: 16 }}>{t('dev.text')}</p>
+      <header className="top">
+        <h1 className="h1">{t('app.name')}</h1>
+        <span className="badge">{t('dev.badge')}</span>
+      </header>
 
-      <div className="h2">{t('dev.demo')}</div>
       <div className="card hero">
         <div className="label">{t('home.canSpendToday')}</div>
-        <div className="big">{money(demo.perDay)}</div>
-        <div className="sub">{t('home.daysUntilPay', { n: demo.period.daysLeft })}</div>
+        <div className="big">{money(sum.leftToday)}</div>
+        <div className="sub">
+          {t('home.limitToday', { amount: money(sum.perDay) })} · {t('home.daysUntilPay', { n: sum.period.daysLeft })}
+        </div>
+        <div className="hero-row">
+          <span>{t('home.wallet')}: <b>{money(sum.wallet)}</b></span>
+          <span>{t('home.savings')}: <b>{money(sum.savings)}</b></span>
+        </div>
       </div>
-      <div className="card">
-        <div className="row"><span>{t('home.wallet')}</span><span className="val">{money(demo.wallet)}</span></div>
-        <div className="row"><span>{t('home.obligations')}</span><span className="val neg">{money(-demo.obligations)}</span></div>
-        <div className="row"><span>{t('home.dailyReserve')}</span><span className="val neg">{money(-demo.dailyReserve)}</span></div>
-        <div className="row total"><span>{t('home.free')}</span><span className={`val ${demo.free >= 0 ? 'pos' : 'neg'}`}>{money(demo.free)}</span></div>
-      </div>
-      <p className="muted">{t('dev.demoNote')}</p>
+
+      <div className="h2">{t('quick.title')}</div>
+      <QuickTemplates onEdit={(tpl) => setSheet({ kind: 'template', tpl })} />
+
+      <div className="h2">{t('home.recent')}</div>
+      <TxList onOpen={(tx) => setSheet({ kind: 'tx', tx })} />
+
+      <p className="muted dev-note">{t('dev.text')}</p>
+
+      <button type="button" className="fab" aria-label={t('tx.newTitle')} onClick={() => setSheet({ kind: 'tx' })}>
+        ＋
+      </button>
+
+      {sheet?.kind === 'tx' && <TxSheet tx={sheet.tx} onClose={close} />}
+      {sheet?.kind === 'template' && <TemplateSheet tpl={sheet.tpl} onClose={close} />}
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <Home />
+    </ToastProvider>
   );
 }

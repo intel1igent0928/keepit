@@ -71,13 +71,19 @@ function validateShape(state, tx) {
   if (tx.type === 'allocate' && (tx.goalId ?? null) === (tx.fromGoalId ?? null)) fail('same_goal');
 }
 
+/** Обычную трату или доход нельзя записать «на завтра» — только плановые пункты (у них есть planKey). */
+function checkNotFuture(tx, now) {
+  if (!tx.planKey && tx.date > todayISO(now)) fail('date_in_future');
+}
+
 /**
- * Добавить операцию. Если у операции есть planKey и такая уже есть в журнале,
+ * Добавить операцию. Если такая уже есть в журнале (тот же planKey или тот же id),
  * вторая НЕ создаётся (duplicate: true) — так исключены двойные списания
- * от двойного нажатия или повторного подтверждения.
+ * от двойного нажатия или повторного подтверждения. Лист ввода создаёт id заранее,
+ * поэтому двойной тап по «Сохранить» тоже даёт одну запись.
  */
 export function addTransaction(state, input, now = new Date()) {
-  const existing = findByPlanKey(state, input.planKey);
+  const existing = findByPlanKey(state, input.planKey) || (input.id && state.transactions.find((t) => t.id === input.id));
   if (existing) return { state, tx: existing, duplicate: true };
   const iso = now.toISOString();
   const tx = {
@@ -98,6 +104,7 @@ export function addTransaction(state, input, now = new Date()) {
     updatedAt: iso,
   };
   validateShape(state, tx);
+  checkNotFuture(tx, now);
   const transactions = [...state.transactions, tx];
   validateLedger(state, transactions);
   return { state: touch({ ...state, transactions }, now), tx, duplicate: false };
@@ -110,6 +117,7 @@ export function updateTransaction(state, id, patch, now = new Date()) {
   const changes = Object.fromEntries(Object.entries(patch).filter(([k]) => EDITABLE.includes(k)));
   const tx = { ...old, ...changes, updatedAt: now.toISOString() };
   validateShape(state, tx);
+  if (tx.date !== old.date) checkNotFuture(tx, now);
   const transactions = state.transactions.map((t) => (t.id === id ? tx : t));
   validateLedger(state, transactions);
   return { state: touch({ ...state, transactions }, now), tx };
