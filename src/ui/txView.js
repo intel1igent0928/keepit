@@ -49,6 +49,8 @@ export function txView(state, tx, lang) {
     subtitle = tx.note ? `${t(role)} · ${tx.note}` : t(role);
   }
   if (!title) title = t(`tx.${tx.type}`);
+  if (tx.auto) subtitle = `${subtitle} · ${t('tx.autoPaid')}`;
+  if (tx.source === 'bot') subtitle = `${subtitle} · ${t('tx.fromChat')}`;
 
   const amount = formatMoney(tx.amount, currency, lang);
   return { icon, title, subtitle, sign, tone, amountText: `${sign}${amount}` };

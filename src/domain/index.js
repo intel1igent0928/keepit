@@ -16,3 +16,4 @@ export * from './quick.js';
 export * from './categories.js';
 export * from './onboarding.js';
 export * from './report.js';
+export * from './insights.js';

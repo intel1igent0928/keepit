@@ -102,6 +102,8 @@ export function addTransaction(state, input, now = new Date()) {
     date: input.date || todayISO(now),
     createdAt: iso,
     updatedAt: iso,
+    // Откуда пришла: 'bot' — написана боту в чат («обед 50 тыс»). Поле есть только у таких.
+    ...(input.source ? { source: input.source } : {}),
   };
   validateShape(state, tx);
   checkNotFuture(tx, now);

@@ -9,8 +9,11 @@ import { createLocalAdapter, createPersister, loadState } from './storage/index.
 import { createCloudAdapter } from './storage/cloud.js';
 import { cloudStorage, colorScheme, initTelegram, onThemeChange, setChromeColor, telegramLangCode } from './telegram/tg.js';
 import { createInitialState } from './domain/state.js';
+import { todayISO } from './domain/dates.js';
 import { detectLang } from './i18n/index.js';
 import { startReminderSync } from './notify/sync.js';
+import { checkAccess } from './telegram/gate.js';
+import { OutsideTelegram } from './ui/OutsideTelegram.jsx';
 
 async function boot() {
   // Разработка: ?tg=1 — имитация Telegram (нижняя кнопка, «Назад», облако). В продакшн не попадает.
@@ -18,10 +21,25 @@ async function boot() {
     (await import('./telegram/mock.js')).installTelegramMock();
   }
   initTelegram();
+
+  // Только через Telegram: в обычном браузере (или с поддельной подписью) — заглушка со ссылкой на бота.
+  const access = await checkAccess();
+  if (access !== 'ok') {
+    document.documentElement.dataset.theme = colorScheme();
+    createRoot(document.getElementById('root')).render(
+      <OutsideTelegram lang={detectLang(telegramLangCode())} reason={access} />,
+    );
+    return;
+  }
+
   const local = createLocalAdapter();
   const cloud = createCloudAdapter(cloudStorage());
   const saved = await loadState({ local, cloud });
-  const initial = saved || createInitialState({ lang: detectLang(telegramLangCode()) });
+  let initial = saved || createInitialState({ lang: detectLang(telegramLangCode()) });
+  // Данные из версии без автосписания: включаем с сегодняшнего дня, чтобы не списать старое задним числом.
+  if (initial.settings.autoPaySince === undefined) {
+    initial = { ...initial, settings: { ...initial.settings, autoPay: initial.settings.autoPay ?? true, autoPaySince: todayISO() } };
+  }
 
   const persister = createPersister({ local, cloud });
   const store = createStore(initial, { onChange: (s) => persister.save(s) });

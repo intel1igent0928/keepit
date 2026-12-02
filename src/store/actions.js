@@ -46,6 +46,12 @@ export function createActions(store, { onError, clock = () => new Date() } = {})
     skipPlanItem: (key) => exec((s, now) => D.skipPlanItem(s, key, now)),
     unskipPlanItem: (key) => exec((s, now) => D.unskipPlanItem(s, key, now)),
     snoozePlanItem: (key, until) => exec((s, now) => D.snoozePlanItem(s, key, until, now)),
+    /** Автосписание платежей, на которые не ответили вчера. Ничего не изменилось — состояние то же. */
+    runAutoPay: () => exec((s, now) => {
+      const res = D.autoConfirmDue(s, D.todayISO(now), now);
+      return res.confirmed.length ? res : { confirmed: [] };
+    }),
+    declineAutoPay: (key) => exec((s, now) => D.declineAutoPay(s, key, now)),
     saveLeftover: (input) => exec((s, now) => D.saveLeftover(s, input, now)),
 
     // Сущности плана

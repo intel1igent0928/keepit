@@ -189,3 +189,45 @@ export function snoozePlanItem(state, key, untilIso, now = new Date()) {
   const until = untilIso || addDays(todayISO(now), 1);
   return { state: touch({ ...state, snoozes: { ...state.snoozes, [key]: until } }, now) };
 }
+
+/** Какие пункты списываются сами: регулярные платежи (подписки, связь, аренда) и рассрочки. Зарплату — никогда. */
+const AUTO_KINDS = new Set(['recurring', 'installment']);
+
+/**
+ * Автосписание: на платёж не ответили в день оплаты → на следующий день он записывается сам,
+ * датой «день оплаты + 1», с пометкой auto (в истории видно «списано автоматически», сумму можно поправить).
+ * Не трогаем: зарплату (её только спрашиваем), пропущенные, отложенные «напомнить завтра»,
+ * те, где пользователь отменил автосписание (noAuto), и всё, что было до включения (autoPaySince) —
+ * чтобы при обновлении приложения не списать задним числом старые долги по плану.
+ */
+export function autoConfirmDue(state, todayIso, now = new Date()) {
+  const { autoPay, autoPaySince } = state.settings;
+  if (autoPay === false || !autoPaySince) return { state, confirmed: [] };
+  const declined = new Set(state.noAuto || []);
+  const items = getPlanItems(state, todayIso).filter((i) =>
+    AUTO_KINDS.has(i.kind) && i.status === 'overdue' && i.dueDate >= autoPaySince && !declined.has(i.key));
+  let s = state;
+  const confirmed = [];
+  for (const item of items) {
+    const res = confirmPlanItem(s, item.key, { date: addDays(item.dueDate, 1) }, now);
+    if (res.duplicate) continue;
+    s = { ...res.state, transactions: res.state.transactions.map((t) => (t.id === res.tx.id ? { ...t, auto: true } : t)) };
+    confirmed.push({ ...res.tx, auto: true, title: itemTitleFor(item) });
+  }
+  return { state: s, confirmed };
+}
+
+const itemTitleFor = (item) => (item.kind === 'installment' ? `${item.title} · ${item.index + 1}/${item.count}` : item.title);
+
+/**
+ * «Отменить» автосписание: операцию убираем, а пункт больше сам не списываем —
+ * он остаётся в «Нужно подтвердить», где можно указать другую сумму или пропустить.
+ */
+export function declineAutoPay(state, key, now = new Date()) {
+  const tx = findByPlanKey(state, key);
+  const noAuto = (state.noAuto || []).includes(key) ? state.noAuto : [...(state.noAuto || []), key];
+  return {
+    state: touch({ ...state, transactions: tx ? state.transactions.filter((t) => t.id !== tx.id) : state.transactions, noAuto }, now),
+    removed: tx || null,
+  };
+}

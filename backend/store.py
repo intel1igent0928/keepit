@@ -95,3 +95,8 @@ def make_store() -> Store:
     if url and token:
         return UpstashStore(url, token)
     return MemoryStore()
+
+
+def inbox_key(user_id: int | str) -> str:
+    """Входящие из чата для приложения: траты, удаления, ответы на «Пришла? / Оплатил?»."""
+    return f"inbox:{user_id}"

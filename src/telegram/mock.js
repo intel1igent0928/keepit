@@ -57,7 +57,10 @@ export function installTelegramMock({ lang = 'ru' } = {}) {
   const user = { id: 1, first_name: 'Test', language_code: lang };
   window.Telegram = {
     WebApp: {
-      initData: `user=${encodeURIComponent(JSON.stringify(user))}&auth_date=${Math.floor(Date.now() / 1000)}&hash=mock`,
+      // Для проверки с локальным бэкендом можно подложить настоящую подпись (тестовым токеном):
+      // sessionStorage.keepit_mock_init = '<initData>'. Иначе — заведомо поддельная, сервер её отклонит.
+      initData: globalThis.sessionStorage?.getItem('keepit_mock_init')
+        || `user=${encodeURIComponent(JSON.stringify(user))}&auth_date=${Math.floor(Date.now() / 1000)}&hash=mock`,
       initDataUnsafe: { user },
       version: '8.0',
       platform: 'mock',

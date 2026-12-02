@@ -5,6 +5,8 @@ import { debtsSummary } from '../domain/debts.js';
 import { upcomingEvents } from '../domain/events.js';
 import { formatMoney } from '../domain/money.js';
 import { translate } from '../i18n/index.js';
+import { getSummary } from '../domain/budget.js';
+import { txView } from '../ui/txView.js';
 
 /**
  * Расписание напоминаний бота на 2 недели вперёд (TODO 6.7).
@@ -12,13 +14,14 @@ import { translate } from '../i18n/index.js';
  * он просто в нужный день отправляет готовые строки.
  *
  * Поводы:
- *   salary   — в день выплаты: «Сегодня Зарплата: 5 000 000 UZS. Когда придёт — подтверди»;
- *   payments — накануне платежа или взноса: «Завтра платёж: Телефон — 50 000 UZS»;
+ *   salary   — в день выплаты бот СПРАШИВАЕТ «Пришла?» с кнопками (buildAsks);
+ *   payments — накануне: «Завтра платёж: Телефон — 50 000 UZS», в день оплаты — вопрос «Оплатил?» с кнопками;
+ *   evening  — вечером «Итоги дня»: на что потрачено сегодня (buildDigest);
  *   debts    — накануне срока «я должен» и в день срока «мне должны»;
  *   events   — за 3 дня до события.
  */
-export const NOTIFY_KINDS = ['salary', 'payments', 'debts', 'events'];
-export const DEFAULT_NOTIFY = { enabled: true, kinds: { salary: true, payments: true, debts: true, events: true } };
+export const NOTIFY_KINDS = ['salary', 'payments', 'evening', 'debts', 'events'];
+export const DEFAULT_NOTIFY = { enabled: true, kinds: { salary: true, payments: true, evening: true, debts: true, events: true } };
 const HORIZON_DAYS = 14;
 const EVENT_LEAD_DAYS = 3;
 
@@ -38,9 +41,6 @@ export function buildReminders(state, todayIso = todayISO()) {
 
   const open = (item) => !findByPlanKey(state, item.key) && !state.skips.includes(item.key);
   for (const item of rawPlanItems(state, todayIso, addDays(end, 1)).filter(open)) {
-    if (item.kind === 'income' && kinds.salary && inWindow(item.dueDate)) {
-      items.push({ key: item.key, date: item.dueDate, text: t('notify.salary', { name: item.title, amount: money(item.amount) }) });
-    }
     if ((item.kind === 'recurring' || item.kind === 'installment') && kinds.payments) {
       const date = addDays(item.dueDate, -1);
       if (inWindow(date)) items.push({ key: item.key, date, text: t('notify.payment', { name: item.title, amount: money(item.amount) }) });
@@ -72,6 +72,56 @@ export function buildReminders(state, todayIso = todayISO()) {
   return items.sort((a, b) => (a.date === b.date ? a.key.localeCompare(b.key) : a.date < b.date ? -1 : 1)).slice(0, 60);
 }
 
+/**
+ * Вопросы бота в день оплаты: «Зарплата пришла?» / «Интернет оплатил?» — с кнопками.
+ * Ответ из чата приходит в приложение через «входящие». Не ответил — платёж спишется сам на следующий день.
+ */
+export function buildAsks(state, todayIso = todayISO()) {
+  const { lang, currency } = state.settings;
+  const money = (v) => formatMoney(v, currency, lang);
+  const { kinds } = notifySettings(state);
+  const end = addDays(todayIso, HORIZON_DAYS);
+  const open = (item) => !findByPlanKey(state, item.key) && !state.skips.includes(item.key);
+  return rawPlanItems(state, todayIso, end)
+    .filter(open)
+    .filter((i) => (i.kind === 'income' && kinds.salary) || ((i.kind === 'recurring' || i.kind === 'installment') && kinds.payments))
+    .map((i) => ({
+      key: i.key,
+      date: i.dueDate,
+      kind: i.kind === 'income' ? 'income' : 'payment',
+      title: (i.kind === 'installment' ? `${i.title} · ${i.index + 1}/${i.count}` : i.title || 'KeepIt').slice(0, 80),
+      amount: money(i.amount),
+    }))
+    .sort((a, b) => (a.date === b.date ? a.key.localeCompare(b.key) : a.date < b.date ? -1 : 1))
+    .slice(0, 30);
+}
+
+const DIGEST_LINES = 8;
+
+/**
+ * «Итоги дня» для вечернего сообщения — на языке пользователя, уже готовым текстом.
+ * empty: сегодня ничего не записано (бот тогда мягко напомнит записать траты).
+ */
+export function buildDigest(state, todayIso = todayISO()) {
+  const { lang, currency } = state.settings;
+  const t = (key, params) => translate(lang, key, params);
+  const money = (v) => formatMoney(v, currency, lang);
+  const todays = state.transactions.filter((tx) => tx.date === todayIso);
+  const spent = todays.filter((tx) => tx.type === 'expense').sort((a, b) => b.amount - a.amount);
+  const total = spent.reduce((s, tx) => s + tx.amount, 0);
+  const lines = [];
+  if (spent.length) {
+    lines.push(t('digest.spent', { amount: money(total) }));
+    for (const tx of spent.slice(0, DIGEST_LINES)) lines.push(`• ${txView(state, tx, lang).title} — ${money(tx.amount)}`);
+    if (spent.length > DIGEST_LINES) lines.push(t('digest.more', { n: spent.length - DIGEST_LINES }));
+  } else {
+    lines.push(t('digest.none'));
+  }
+  const sum = getSummary(state, todayIso);
+  lines.push('', sum.leftToday >= 0 ? t('digest.left', { amount: money(sum.leftToday) }) : t('digest.over', { amount: money(-sum.leftToday) }));
+  return { date: todayIso, text: lines.join('\n').slice(0, 1500), empty: todays.length === 0 };
+}
+
 /** Что уходит на сервер (POST /api/reminders). */
 export function reminderPayload(state, todayIso = todayISO()) {
   const { enabled } = notifySettings(state);
@@ -80,6 +130,11 @@ export function reminderPayload(state, todayIso = todayISO()) {
     enabled,
     title: t('notify.title'),
     button: t('notify.button'),
+    lang: state.settings.lang,
+    currency: state.settings.currency,
     items: enabled ? buildReminders(state, todayIso) : [],
+    asks: enabled ? buildAsks(state, todayIso) : [],
+    digest: enabled ? buildDigest(state, todayIso) : null,
+    evening: notifySettings(state).kinds.evening,
   };
 }

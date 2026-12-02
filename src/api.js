@@ -16,9 +16,9 @@ export async function apiPost(path, body) {
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok !== false) return { ok: true, data };
+    if (res.ok && data.ok !== false) return { ok: true, status: res.status, data };
     const detail = typeof data.detail === 'string' ? data.detail : data.error;
-    return { ok: false, error: detail || `HTTP ${res.status}` };
+    return { ok: false, status: res.status, error: detail || `HTTP ${res.status}` };
   } catch (e) {
     return { ok: false, error: e?.message || 'network' };
   }

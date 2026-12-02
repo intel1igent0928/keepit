@@ -48,6 +48,10 @@ export function createInitialState({ lang = 'ru', currency = 'UZS', now = new Da
       startDate: todayISO(now),
       /** Для студента: { start: 'YYYY-MM-DD', days: 7 } — «дали деньги на N дней». */
       allowance: null,
+      /** Платёж без ответа в день оплаты списывается сам на следующий день (зарплату — только спрашиваем). */
+      autoPay: true,
+      /** С какого дня работает автосписание: раньше этой даты задним числом ничего не списываем. */
+      autoPaySince: todayISO(now),
     },
     accounts: [
       { id: WALLET_ID, type: 'wallet', icon: '👛', allowNegative: true },
@@ -67,6 +71,8 @@ export function createInitialState({ lang = 'ru', currency = 'UZS', now = new Da
     skips: [],
     /** planKey → дата, до которой не напоминать («напомнить завтра»). */
     snoozes: {},
+    /** planKey, у которых отменили автосписание: их только спрашиваем. */
+    noAuto: [],
   };
 }
 

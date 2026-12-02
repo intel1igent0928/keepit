@@ -11,3 +11,8 @@ export function useStore(selector = (s) => s) {
 export function useActions() {
   return useContext(StoreContext).actions;
 }
+
+/** Само хранилище и действия — для эффектов вне рендера (синхронизация с ботом). */
+export function useStoreApi() {
+  return useContext(StoreContext);
+}

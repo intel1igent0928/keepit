@@ -17,11 +17,17 @@ import { dateLocale, dayTitle } from '../ui/txView.js';
 import { Money } from '../ui/anim.jsx';
 import { Band } from '../ui/Band.jsx';
 import { IconInfo } from '../ui/icons.jsx';
-import { Glyph, IconTile } from '../ui/glyphs.jsx';
+import { Glyph, IconTile, categoryIcon } from '../ui/glyphs.jsx';
+import { limitStreak, nearestGoal, topCategories, weekSpending } from '../domain/insights.js';
+import { findCategory } from '../domain/categories.js';
+import { categoryName } from '../i18n/index.js';
+import { debtsSummary } from '../domain/debts.js';
+import { DebtSheets, debtOrder } from '../ui/DebtSheets.jsx';
+import { PlanForm } from './PlansScreen.jsx';
 
 /**
- * 5.2 Главная, сверху вниз: «Можно потратить сегодня» → «Нужно подтвердить» → быстрые траты →
- * последние операции → ближайшие платежи и события. Разбивка расчёта — по тапу «Как посчитано?».
+ * 5.2 Главная, сверху вниз: «Можно потратить сегодня» → «Нужно подтвердить» → неделя и серия →
+ * быстрые траты → долги → ближайшая цель → куда ушли деньги → последние операции → ближайшие платежи и события. Разбивка расчёта — по тапу «Как посчитано?».
  */
 export function HomeScreen() {
   const state = useStore((s) => s);
@@ -32,6 +38,7 @@ export function HomeScreen() {
   const sum = useMemo(() => getSummary(state, today), [state, today]);
   const money = (v, opts) => formatMoney(v, currency, lang, opts);
   const [breakdown, setBreakdown] = useState(false);
+  const [newTpl, setNewTpl] = useState(false);
 
   const dateText = new Intl.DateTimeFormat(dateLocale(lang), { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date());
 
@@ -53,8 +60,17 @@ export function HomeScreen() {
       <AllowanceExpired period={sum.period} />
       <ToConfirm items={sum.pending} leftover={sum.leftover} />
 
-      <div className="h2">{t('quick.title')}</div>
-      <QuickTemplates onEdit={nav.openTemplate} />
+      <WeekCard today={today} />
+
+      <div className="h2 h2-row">
+        <span>{t('quick.title')}</span>
+        {state.templates.length > 0 && <button type="button" className="link" onClick={() => nav.go('more', 'quick')}>{t('home.all')} ›</button>}
+      </div>
+      <QuickTemplates onEdit={nav.openTemplate} onCreate={() => setNewTpl(true)} />
+
+      <DebtsCard today={today} />
+      <GoalCard today={today} />
+      <TopCard today={today} />
 
       <div className="h2 h2-row">
         <span>{t('home.recent')}</span>
@@ -68,6 +84,7 @@ export function HomeScreen() {
 
       <Upcoming items={sum.planItems} today={today} />
 
+      {newTpl && <PlanForm kind="templates" item={null} onClose={() => setNewTpl(false)} />}
       {breakdown && <Breakdown sum={sum} onClose={() => setBreakdown(false)} />}
     </>
   );
@@ -108,6 +125,235 @@ function TodayBand({ sum, dateText, onExplain }) {
         <span>{t('home.spentShort')} <b><Money value={Math.max(0, sum.spentToday)} bare /></b></span>
       </div>
     </Band>
+  );
+}
+
+/**
+ * «Неделя»: столбик трат из лимита на каждый из 7 дней и чёрточка — лимит того дня.
+ * В шапке — серия «N дней в лимите» и рекорд.
+ */
+function WeekCard({ today }) {
+  const state = useStore((s) => s);
+  const t = useT();
+  const { lang, currency } = state.settings;
+  const week = useMemo(() => weekSpending(state, today), [state, today]);
+  const streak = useMemo(() => limitStreak(state, today), [state, today]);
+  if (!week.some((d) => d.active)) return null;
+  const max = Math.max(1, ...week.map((d) => Math.max(d.spent, d.limit)));
+  const weekday = new Intl.DateTimeFormat(dateLocale(lang), { weekday: 'short' });
+  const label = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return weekday.format(new Date(y, m - 1, d)).replace('.', '');
+  };
+  const total = week.reduce((s, d) => s + d.spent, 0);
+  return (
+    <section className="card week-card">
+      <div className="card-head">
+        <span className="card-title">{t('home.week')}</span>
+        <span className={`streak-chip${streak.current > 0 ? ' on' : ''}`}>
+          <Glyph name="flame" />
+          {streak.current > 0 ? t('home.streak', { n: streak.current }) : t('home.streakStart')}
+        </span>
+      </div>
+      <div className="week-bars" role="img" aria-label={t('home.week')}>
+        {week.map((d) => (
+          <div key={d.date} className={`week-col${d.date === today ? ' today' : ''}${d.active ? '' : ' off'}`}>
+            <div className="week-track">
+              {d.active && <span className={`week-bar${d.over ? ' over' : ''}`} style={{ height: `${Math.max(4, (d.spent / max) * 100)}%` }} />}
+              {d.active && d.limit > 0 && <span className="week-limit" style={{ bottom: `${(d.limit / max) * 100}%` }} />}
+            </div>
+            <span className="week-day">{label(d.date)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="card-foot">
+        <span>{t('home.weekTotal', { amount: formatMoney(total, currency, lang) })}</span>
+        {streak.best > streak.current && <span>{t('home.record', { n: streak.best })}</span>}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * «Долги»: сверху — сколько должны мне и сколько должен я; ниже — люди (сначала просроченные),
+ * у каждого остаток, срок и кнопка «Вернули / Вернул» — частичный возврат в два касания.
+ * Тап по человеку — меню (вернуть, изменить, простить, удалить).
+ */
+function DebtsCard({ today }) {
+  const state = useStore((s) => s);
+  const t = useT();
+  const nav = useNav();
+  const { lang, currency } = state.settings;
+  const [sheet, setSheet] = useState(null);
+  const summary = useMemo(() => debtsSummary(state), [state]);
+  const money = (v) => formatMoney(v, currency, lang);
+  const open = [...summary.owedToMe, ...summary.iOwe].sort(debtOrder(today));
+  const shown = open.slice(0, 4);
+
+  if (!open.length) {
+    return (
+      <>
+        <button type="button" className="card goal-cta" onClick={() => setSheet({ kind: 'new' })}>
+          <IconTile icon="swap" tone="rose" />
+          <span className="tx-main">
+            <span className="tx-title">{t('home.debtsNoneTitle')}</span>
+            <span className="tx-sub wrap">{t('home.debtsNone')}</span>
+          </span>
+          <span className="chevron">›</span>
+        </button>
+        <DebtSheets sheet={sheet} setSheet={setSheet} />
+      </>
+    );
+  }
+
+  const sub = (d) => {
+    const parts = [];
+    if (d.dueDate && d.dueDate < today) parts.push(t('plan.overdue', { n: diffDays(today, d.dueDate) }));
+    else if (d.dueDate) parts.push(t('debts.until', { date: dayTitle(d.dueDate, today, lang).toLowerCase() }));
+    if (d.repaid > 0) parts.push(t('debts.repaidPct', { pct: Math.round((d.repaid / d.amount) * 100) }));
+    if (!parts.length) parts.push(t(d.direction === 'iOwe' ? 'debts.iOweShort' : 'debts.owesMeShort'));
+    return parts.join(' · ');
+  };
+
+  return (
+    <>
+      <div className="h2 h2-row">
+        <span>{t('home.debts')}</span>
+        <button type="button" className="link" onClick={() => nav.go('more', 'debts')}>{t('home.all')} ›</button>
+      </div>
+      <section className="card debts-home">
+        <div className="debt-totals">
+          <div className="debt-total in">
+            <span className="debt-total-label"><Glyph name="arrowIn" />{t('debts.owedToMe')}</span>
+            <b>{money(summary.totalOwedToMe)}</b>
+            <span className="debt-total-sub">{t('home.debtsPeople', { n: summary.owedToMe.length })}</span>
+          </div>
+          <div className="debt-total out">
+            <span className="debt-total-label"><Glyph name="arrowOut" />{t('debts.iOwe')}</span>
+            <b>{money(summary.totalIOwe)}</b>
+            <span className="debt-total-sub">{t('home.debtsPeople', { n: summary.iOwe.length })}</span>
+          </div>
+        </div>
+        <div className="debt-rows">
+          {shown.map((d) => {
+            const overdue = d.dueDate && d.dueDate < today;
+            const mine = d.direction === 'iOwe';
+            const pct = d.amount > 0 ? Math.round((d.repaid / d.amount) * 100) : 0;
+            return (
+              <div key={d.id} className={`debt-row${overdue ? ' overdue' : ''}`}>
+                <button type="button" className="debt-row-main" onClick={() => setSheet({ kind: 'menu', debt: d })}>
+                  <span className={`debt-avatar ${mine ? 'out' : 'in'}`} aria-hidden="true">{d.person.trim().charAt(0).toUpperCase()}</span>
+                  <span className="tx-main">
+                    <span className="tx-title">{d.person}</span>
+                    <span className={`tx-sub wrap${overdue ? ' warn-text' : ''}`}>{sub(d)}</span>
+                    {d.repaid > 0 && <span className="debt-progress"><span style={{ width: `${pct}%` }} /></span>}
+                  </span>
+                </button>
+                <span className="debt-side">
+                  <span className={`debt-amount ${mine ? 'neg' : 'pos'}`}>{mine ? '−' : '+'}{money(d.remaining)}</span>
+                  <button type="button" className="debt-quick" onClick={() => setSheet({ kind: 'repay', debt: d })}>
+                    <Glyph name="check" />{t(mine ? 'debts.btnRepaidMine' : 'debts.repaid')}
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="debt-foot">
+          <button type="button" className="btn ghost" onClick={() => setSheet({ kind: 'new' })}>
+            <Glyph name="plus" /> {t('debts.add')}
+          </button>
+          {open.length > shown.length && (
+            <button type="button" className="link" onClick={() => nav.go('more', 'debts')}>{t('home.debtsMore', { n: open.length - shown.length })} ›</button>
+          )}
+        </div>
+      </section>
+      <DebtSheets sheet={sheet} setSheet={setSheet} />
+    </>
+  );
+}
+
+/** «Ближайшая цель»: прогресс, сколько откладывать в месяц и кнопка «Пополнить». */
+function GoalCard({ today }) {
+  const state = useStore((s) => s);
+  const t = useT();
+  const nav = useNav();
+  const { lang, currency } = state.settings;
+  const goal = useMemo(() => nearestGoal(state, today), [state, today]);
+  const money = (v) => formatMoney(v, currency, lang);
+  const sav = state.accounts.find((a) => a.type === 'savings')?.id;
+  const wal = state.accounts.find((a) => a.type === 'wallet')?.id;
+  if (!goal) {
+    return (
+      <button type="button" className="card goal-cta" onClick={() => nav.go('savings')}>
+        <IconTile icon="target" />
+        <span className="tx-main">
+          <span className="tx-title">{t('home.goalNoneTitle')}</span>
+          <span className="tx-sub wrap">{t('home.goalNone')}</span>
+        </span>
+        <span className="chevron">›</span>
+      </button>
+    );
+  }
+  return (
+    <>
+      <div className="h2">{t('home.goal')}</div>
+      <section className="card goal-home">
+        <div className="goal-head">
+          <IconTile icon={goal.icon} />
+          <span className="goal-name">{goal.name}</span>
+          <span className="goal-pct">{goal.pct}%</span>
+        </div>
+        <div className="progress"><span style={{ width: `${goal.pct}%` }} /></div>
+        <div className="goal-foot">
+          <span>{t('home.goalLeft', { amount: money(goal.remaining) })}</span>
+          {goal.deadline && <span>{dayTitle(goal.deadline, today, lang)}</span>}
+        </div>
+        {goal.monthlyNeeded > 0 && <div className="goal-hint"><Glyph name="bulb" />{t('goal.monthly', { amount: money(goal.monthlyNeeded) })}</div>}
+        <button type="button" className="btn primary block" onClick={() => nav.openTx(null, 'transfer', { accountId: wal, toAccountId: sav, goalId: goal.id })}>
+          <Glyph name="plus" /> {t('home.goalDeposit')}
+        </button>
+      </section>
+    </>
+  );
+}
+
+/** «Куда ушли деньги»: топ-3 категорий за период с долями; тап — вся статистика. */
+function TopCard({ today }) {
+  const state = useStore((s) => s);
+  const t = useT();
+  const nav = useNav();
+  const { lang, currency } = state.settings;
+  const top = useMemo(() => topCategories(state, today), [state, today]);
+  if (!top.total) return null;
+  return (
+    <>
+      <div className="h2 h2-row">
+        <span>{t('home.top')}</span>
+        <button type="button" className="link" onClick={() => nav.go('more', 'stats')}>{t('home.topAll')} ›</button>
+      </div>
+      <button type="button" className="card top-card" onClick={() => nav.go('more', 'stats')}>
+        {top.rows.map((r) => {
+          const category = findCategory(state, r.categoryId);
+          return (
+            <div key={r.categoryId} className="top-row">
+              <IconTile icon={categoryIcon(category)} className="ic-sm" />
+              <span className="top-main">
+                <span className="top-line">
+                  <span className="top-name">{categoryName(category, lang)}</span>
+                  <span className="top-amount">{formatMoney(r.amount, currency, lang)}</span>
+                </span>
+                <span className="top-bar"><span style={{ width: `${Math.max(3, Math.round(r.share * 100))}%` }} /></span>
+              </span>
+              <span className="top-pct">{Math.round(r.share * 100)}%</span>
+            </div>
+          );
+        })}
+        <div className="card-foot">
+          <span>{t('home.topTotal', { amount: formatMoney(top.total, currency, lang) })}</span>
+        </div>
+      </button>
+    </>
   );
 }
 

@@ -887,3 +887,116 @@ input, textarea, select { font: inherit; color: inherit; }
 .notify-kinds { margin-top: 10px; padding: 4px 0; }
 .toggle-row.flat { margin: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .toggle-row.flat + .toggle-row.flat { border-top: 1px solid var(--line); }
+
+/* Заглушка «Откройте в Telegram»: кнопка-ссылка */
+.gate-cta { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* ══ Главная: неделя, серия, цель, куда ушли деньги ═════════════════ */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card-title { font-size: 17px; font-weight: 700; }
+.card-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--ink-3); }
+.week-card { margin-top: 24px; padding: 16px 16px 14px; }
+.streak-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 11px; border-radius: 99px;
+  background: var(--surface-2); color: var(--ink-2); font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.streak-chip .glyph { width: 16px; height: 16px; }
+.streak-chip.on { background: var(--honey-soft); color: var(--honey); }
+.week-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 16px; }
+.week-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.week-track { position: relative; width: 100%; max-width: 30px; height: 92px; border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+.week-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; border-radius: 10px;
+  background: linear-gradient(180deg, #ffc0a4, #ff9a78); transform-origin: bottom; animation: week-grow 0.7s var(--ease) both;
+}
+.week-bar.over { background: linear-gradient(180deg, #f6a1b5, var(--brick)); }
+.week-limit { position: absolute; left: 3px; right: 3px; height: 0; border-top: 2px dashed var(--ink-3); opacity: 0.55; }
+.week-day { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: capitalize; }
+.week-col.today .week-day { color: var(--accent-strong); font-weight: 800; }
+.week-col.today .week-track { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.week-col.off .week-track { opacity: 0.45; }
+.week-col:nth-child(2) .week-bar { animation-delay: 40ms; }
+.week-col:nth-child(3) .week-bar { animation-delay: 80ms; }
+.week-col:nth-child(4) .week-bar { animation-delay: 120ms; }
+.week-col:nth-child(5) .week-bar { animation-delay: 160ms; }
+.week-col:nth-child(6) .week-bar { animation-delay: 200ms; }
+.week-col:nth-child(7) .week-bar { animation-delay: 240ms; }
+@keyframes week-grow { from { transform: scaleY(0); } }
+
+.goal-home .btn.block { margin-top: 14px; min-height: 46px; }
+.goal-cta { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 24px; padding: 14px 16px; text-align: left; }
+
+.top-card { display: block; width: 100%; text-align: left; padding: 14px 16px; }
+.top-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.top-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.top-line { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.top-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-amount { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.top-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.top-bar span { display: block; height: 100%; border-radius: 3px; background: var(--btn-grad); transform-origin: left; animation: grow 0.8s var(--ease) both; }
+.top-pct { width: 38px; text-align: right; font-size: 13px; font-weight: 700; color: var(--ink-3); }
+
+/* ══ Главная: долги ═════════════════════════════════════════════════ */
+.debts-home { padding: 14px 14px 12px; }
+.debt-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.debt-total { display: flex; flex-direction: column; gap: 3px; padding: 12px 12px 11px; border-radius: 16px; min-width: 0; }
+.debt-total.in { background: var(--accent-soft); }
+.debt-total.out { background: var(--brick-soft); }
+.debt-total-label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.debt-total-label .glyph { width: 15px; height: 15px; }
+.debt-total.in .debt-total-label .glyph { color: var(--accent-strong); }
+.debt-total.out .debt-total-label .glyph { color: var(--brick); }
+.debt-total b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.debt-total-sub { font-size: 12px; color: var(--ink-3); }
+.debt-rows { margin-top: 6px; }
+.debt-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.debt-row:last-child { border-bottom: 0; }
+.debt-row-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 2px 0;
+  text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+}
+.debt-avatar {
+  flex: none; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center;
+  font-size: 16px; font-weight: 800; color: #fff;
+}
+.debt-avatar.in { background: linear-gradient(145deg, #ffc0a4, #f08a68); }
+.debt-avatar.out { background: linear-gradient(145deg, #f7a9b8, #d6536b); }
+.debt-row.overdue .debt-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brick); }
+.debt-amount { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.debt-progress { display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: var(--surface-2); overflow: hidden; max-width: 160px; }
+.debt-progress span { display: block; height: 100%; border-radius: 2px; background: var(--btn-grad); }
+.debt-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.debt-quick {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 11px; border-radius: 99px; border: 0;
+  background: var(--surface-2); color: var(--accent-strong); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: transform 0.15s var(--ease), background 0.2s;
+}
+.debt-quick:active { transform: scale(0.95); background: var(--accent-soft); }
+.debt-quick .glyph { width: 14px; height: 14px; }
+.debt-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.debt-foot .btn { min-height: 40px; }
+
+/* ══ Быстрые траты и события: свои экраны ═══════════════════════════ */
+.tpl-add { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); padding-right: 18px; color: var(--accent-strong); }
+.tpl-add-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; background: var(--accent-soft); }
+.tpl-add-icon .glyph { width: 20px; height: 20px; }
+.tpl-add:active { transform: scale(0.97); }
+.quick-cta { margin-top: 0; }
+.quick-row { gap: 10px; }
+.quick-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hint.tight { margin: -4px 2px 10px; }
+.suggest-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.suggest-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 99px; border: 0;
+  background: var(--surface); box-shadow: var(--shadow-card); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+  transition: transform 0.15s var(--ease);
+}
+.suggest-chip:active { transform: scale(0.96); }
+.suggest-chip .glyph { width: 16px; height: 16px; color: var(--accent-strong); }
+.suggest-chip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.suggest-count { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+.event-days {
+  flex: none; padding: 5px 10px; border-radius: 99px; background: var(--surface-2); color: var(--ink-2);
+  font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+.event-days.soon { background: var(--accent-soft); color: var(--accent-strong); }

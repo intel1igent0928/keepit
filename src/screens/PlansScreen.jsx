@@ -3,7 +3,6 @@ import { useActions, useStore } from '../store/hooks.js';
 import { addDays, todayISO } from '../domain/dates.js';
 import { formatMoney } from '../domain/money.js';
 import { getPeriod } from '../domain/period.js';
-import { nextOccurrence } from '../domain/events.js';
 import { findCategory } from '../domain/categories.js';
 import { categoryName } from '../i18n/index.js';
 import { FormSheet } from '../ui/FormSheet.jsx';
@@ -16,7 +15,8 @@ import { EVENT_ICONS, Glyph, IconTile, categoryIcon, resolveIcon } from '../ui/g
 const PERCENTS = [5, 10, 15, 20, 25, 30, 50];
 
 /**
- * 5.5 Планы: доход, регулярные платежи, дневной бюджет, контракты, события, быстрые траты — всё редактируется.
+ * 5.5 Планы: доход, регулярные платежи, дневной бюджет, контракты — всё редактируется.
+ * События и быстрые траты — на своих экранах в «Ещё» (EventsScreen, QuickScreen); формы общие (PlanForm).
  * Студенту («деньги на N дней») настройки зарплаты не показываем — вместо них блок карманных.
  */
 export function PlansScreen({ onBack }) {
@@ -103,34 +103,6 @@ export function PlansScreen({ onBack }) {
         })}
       />
 
-      <Section
-        title={t('plans.events')}
-        addText={t('plans.add')}
-        onAdd={() => open('events')}
-        empty={t('plans.eventsEmpty')}
-        items={state.events.map((e) => ({
-          id: e.id,
-          icon: e.icon || 'sparkle',
-          title: e.name,
-          sub: `${dayTitle(e.yearly ? nextOccurrence(e, today) : e.date, today, lang)}${e.yearly ? ` · ${t('plans.yearly')}` : ''}${e.budget ? ` · ${money(e.budget)}` : ''}`,
-          onClick: () => open('events', e),
-        }))}
-      />
-
-      <Section
-        title={t('quick.title')}
-        addText={t('plans.add')}
-        onAdd={() => open('templates')}
-        empty={t('quick.empty')}
-        items={state.templates.map((tpl) => ({
-          id: tpl.id,
-          icon: categoryIcon(findCategory(state, tpl.categoryId)),
-          title: tpl.name || categoryName(findCategory(state, tpl.categoryId), lang),
-          sub: money(tpl.amount),
-          onClick: () => open('templates', tpl),
-        }))}
-      />
-
       {form && <PlanForm kind={form.kind} item={form.item} onClose={close} />}
     </>
   );
@@ -215,7 +187,7 @@ function AllowanceBlock() {
 const lang = (state) => state.settings.lang;
 
 /** Формы элементов плана: из сущности в поля формы и обратно. */
-function PlanForm({ kind, item, onClose }) {
+export function PlanForm({ kind, item, onClose }) {
   const t = useT();
   const crud = useCrud();
   const state = useStore((s) => s);

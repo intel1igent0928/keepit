@@ -13,6 +13,11 @@ import { SavingsScreen } from './screens/SavingsScreen.jsx';
 import { MoreScreen } from './screens/MoreScreen.jsx';
 import { PlansScreen } from './screens/PlansScreen.jsx';
 import { DebtsScreen } from './screens/DebtsScreen.jsx';
+import { QuickScreen } from './screens/QuickScreen.jsx';
+import { useAutoPay } from './ui/useAutoPay.js';
+import { useBotSync } from './ui/useBotSync.js';
+import { PlanConfirmSheet } from './ui/PlanConfirmSheet.jsx';
+import { EventsScreen } from './screens/EventsScreen.jsx';
 import { StatsScreen } from './screens/StatsScreen.jsx';
 import { SettingsScreen } from './screens/SettingsScreen.jsx';
 
@@ -25,11 +30,12 @@ const TABS = [
 ];
 const TAB_ORDER = ['home', 'operations', 'savings', 'more'];
 
-const SUBSCREENS = { plans: PlansScreen, debts: DebtsScreen, stats: StatsScreen, settings: SettingsScreen };
+const SUBSCREENS = { plans: PlansScreen, quick: QuickScreen, events: EventsScreen, debts: DebtsScreen, stats: StatsScreen, settings: SettingsScreen };
 
 /** 5.1 Навигация: 4 вкладки + большая «＋» по центру; Планы, Долги, Статистика, Настройки — внутри «Ещё». */
 function Shell() {
   const t = useT();
+  useAutoPay();
   const [tab, setTab] = useState('home');
   const [sub, setSubState] = useState(null);
   // Направление анимации: вкладка правее — въезжает справа; вложенный экран — «толкается» как в iOS.
@@ -70,6 +76,9 @@ function Shell() {
     [openSheet, go],
   );
 
+  const [planKey, setPlanKey] = useState(null);
+  useBotSync({ openTx: (tx) => nav.openTx(tx), openPlan: setPlanKey });
+
   const Sub = sub ? SUBSCREENS[sub] : null;
   return (
     <NavContext.Provider value={nav}>
@@ -105,6 +114,7 @@ function Shell() {
 
       {sheet?.kind === 'tx' && <TxSheet tx={sheet.tx} initialType={sheet.type} extra={sheet.extra} onClose={closeSheet} />}
       {sheet?.kind === 'template' && <TemplateSheet tpl={sheet.tpl} onClose={closeSheet} />}
+      {planKey && <PlanConfirmSheet planKey={planKey} onClose={() => setPlanKey(null)} />}
     </NavContext.Provider>
   );
 }

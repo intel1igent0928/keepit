@@ -29,6 +29,8 @@ def init_data(user_id=42, username="ali", age=0, **extra):
 class FakeTelegram:
     def __init__(self):
         self.sent = []
+        self.edited = []
+        self.answers = []
         self.fail = False
 
     async def send_message(self, chat_id, text, reply_markup=None):
@@ -36,6 +38,14 @@ class FakeTelegram:
             raise main.TelegramError("Forbidden: bot was blocked by the user")
         self.sent.append({"chat_id": chat_id, "text": text, "reply_markup": reply_markup})
         return {"message_id": len(self.sent)}
+
+    async def edit_message(self, chat_id, message_id, text, reply_markup=None):
+        self.edited.append({"chat_id": chat_id, "message_id": message_id, "text": text, "reply_markup": reply_markup})
+        return {"message_id": message_id}
+
+    async def answer_callback(self, callback_id, text=None):
+        self.answers.append({"id": callback_id, "text": text})
+        return True
 
 
 @pytest.fixture
@@ -176,6 +186,15 @@ def test_reply_from_stranger_is_ignored(api):
     update = {"message": {"chat": {"id": 999}, "text": "spam", "reply_to_message": {"text": "(ID: 42)"}}}
     client.post("/webhook", json=update, headers={"X-Telegram-Bot-Api-Secret-Token": "hook-secret"})
     assert fake.sent == []
+
+
+def test_session_only_from_telegram(api):
+    client, _ = api
+    assert client.post("/api/session").status_code == 401
+    forged = "user=%7B%22id%22%3A1%7D&auth_date=1&hash=mock"  # как в имитации Telegram
+    assert client.post("/api/session", headers={"X-Telegram-Init-Data": forged}).status_code == 401
+    res = client.post("/api/session", headers={"X-Telegram-Init-Data": init_data()})
+    assert res.status_code == 200 and res.json()["user_id"] == 42
 
 
 def test_cors_only_for_app_origin(api):

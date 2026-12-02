@@ -101,6 +101,18 @@ export function SettingsScreen({ onBack }) {
       <Choice value={currency} onChange={changeCurrency} options={Object.keys(CURRENCIES).map((c) => ({ value: c, label: c }))} />
       <div className="field-hint">{t('settings.currencyHint')}</div>
 
+      <div className="h2">{t('settings.payments')}</div>
+      <label className="toggle-row">
+        <span>{t('settings.autoPay')}</span>
+        <input
+          type="checkbox"
+          className="switch"
+          checked={state.settings.autoPay !== false}
+          onChange={(e) => actions.updateSettings(e.target.checked ? { autoPay: true, autoPaySince: todayISO() } : { autoPay: false })}
+        />
+      </label>
+      <div className="field-hint">{t('settings.autoPayHint')}</div>
+
       <div className="h2">{t('settings.notify')}</div>
       <label className="toggle-row">
         <span>{t('settings.notifyOn')}</span>

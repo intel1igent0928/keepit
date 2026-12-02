@@ -48,21 +48,38 @@ function TemplateChip({ tpl, onPress, onLongPress }) {
 
 /**
  * Быстрые траты (3.3): тап = запись в один тап, долгое нажатие = открыть с правкой суммы.
- * Шаблоны появляются из истории: «⚡ Сделать быстрой тратой» в любой трате.
+ * Шаблоны появляются из истории («В быстрые траты» в любой трате) или создаются сами — «＋» в конце ряда.
  */
-export function QuickTemplates({ onEdit }) {
+export function QuickTemplates({ onEdit, onCreate }) {
   const templates = useStore((s) => s.templates);
   const t = useT();
   const guard = useGuard(800);
   const apply = useApplyTemplate();
 
-  if (!templates.length) return <p className="hint">{t('quick.empty')}</p>;
+  if (!templates.length) {
+    return (
+      <button type="button" className="card goal-cta quick-cta" onClick={onCreate}>
+        <IconTile icon="bolt" tone="peach" />
+        <span className="tx-main">
+          <span className="tx-title">{t('quick.createFirst')}</span>
+          <span className="tx-sub wrap">{t('quick.createFirstHint')}</span>
+        </span>
+        <span className="chevron">›</span>
+      </button>
+    );
+  }
   return (
     <>
       <div className="tpl-row">
         {templates.map((tpl) => (
           <TemplateChip key={tpl.id} tpl={tpl} onPress={guard(() => apply(tpl))} onLongPress={() => { haptic('medium'); onEdit(tpl); }} />
         ))}
+        {onCreate && (
+          <button type="button" className="tpl tpl-add" onClick={onCreate} aria-label={t('quick.create')}>
+            <span className="tpl-add-icon"><Glyph name="plus" /></span>
+            <span className="tpl-name">{t('quick.create')}</span>
+          </button>
+        )}
       </div>
     </>
   );

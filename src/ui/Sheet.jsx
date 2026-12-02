@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useBack } from './hooks.js';
 
@@ -9,22 +9,45 @@ const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 
 /**
  * Плавное закрытие при любом способе (кнопка, «Назад», сохранение): когда React убирает лист,
- * на его месте на 0,24 с остаётся копия, которая уезжает вниз. Копия не нажимается.
+ * на его месте на 0,26 с остаётся копия, которая уезжает вниз. Копия не нажимается.
+ *
+ * Копию показываем, только если лист ДЕЙСТВИТЕЛЬНО исчез со страницы. React в разработке
+ * (StrictMode) нарочно «снимает и ставит» компонент ещё раз при открытии — раньше на это
+ * играла анимация закрытия, и лист выглядел так: появился → уехал → появился снова.
  */
 function playExit(backdrop, sheet) {
   if (!backdrop || reduced()) return;
+  // Копию и её положение снимаем сейчас, пока лист ещё на странице.
   const ghost = backdrop.cloneNode(true);
   ghost.classList.add('closing');
   ghost.setAttribute('aria-hidden', 'true');
   ghost.removeAttribute('role');
   const ghostSheet = ghost.querySelector('.sheet');
-  if (ghostSheet && sheet) {
-    ghostSheet.scrollTop = sheet.scrollTop;
-    ghostSheet.style.setProperty('--drag', sheet.style.transform || 'none');
-  }
-  document.body.appendChild(ghost);
-  setTimeout(() => ghost.remove(), 260);
+  const scrollTop = sheet?.scrollTop || 0;
+  ghostSheet?.style.setProperty('--drag', sheet?.style.transform || 'none');
+  // Решаем сразу после того, как React закончит удаление, но ДО отрисовки кадра (микрозадача):
+  // так нет кадра «без листа и без затемнения» — раньше из-за него всё мигало при закрытии.
+  // Лист остался на странице (мнимое снятие в StrictMode) — ничего не показываем.
+  queueMicrotask(() => {
+    if (backdrop.isConnected) return;
+    document.body.appendChild(ghost);
+    if (ghostSheet) ghostSheet.scrollTop = scrollTop;
+    setTimeout(() => ghost.remove(), 260);
+  });
 }
+
+/** Прокрутку страницы возвращаем, когда лист уже уехал, — иначе страница «дёргается» под ним. */
+let unlockTimer = 0;
+const lockScroll = () => {
+  clearTimeout(unlockTimer);
+  document.body.classList.add('no-scroll');
+};
+const unlockScrollLater = () => {
+  clearTimeout(unlockTimer);
+  unlockTimer = setTimeout(() => {
+    if (openSheets === 0) document.body.classList.remove('no-scroll');
+  }, 280);
+};
 
 /** Смахнуть лист вниз за «ручку»: дальше 110 px или быстрый жест — закрыть. */
 function useDragToClose(sheetRef, onClose) {
@@ -82,20 +105,22 @@ export function Sheet({ title, onClose, children, label, className = '' }) {
   const dragHandlers = useDragToClose(ref, () => closeRef.current?.());
   useBack(onClose);
 
-  useEffect(() => {
+  // useLayoutEffect, а не useEffect: уборка выполняется в том же кадре, что и удаление листа,
+  // до отрисовки — копия для анимации закрытия встаёт без «пустого» кадра (иначе мигало).
+  useLayoutEffect(() => {
     const root = document.getElementById('root');
     const previous = document.activeElement;
     const backdrop = backdropRef.current;
     const sheet = ref.current;
     openSheets += 1;
-    document.body.classList.add('no-scroll');
+    lockScroll();
     if (root) root.inert = true;
     sheet?.focus({ preventScroll: true });
     return () => {
       playExit(backdrop, sheet);
       openSheets -= 1;
       if (openSheets === 0) {
-        document.body.classList.remove('no-scroll');
+        unlockScrollLater();
         if (root) root.inert = false;
         previous?.blur?.();
       } else if (previous && document.body.contains(previous)) {
