@@ -18,10 +18,15 @@ import { txView } from '../ui/txView.js';
  *   payments — накануне: «Завтра платёж: Телефон — 50 000 UZS», в день оплаты — вопрос «Оплатил?» с кнопками;
  *   evening  — вечером «Итоги дня»: на что потрачено сегодня (buildDigest);
  *   debts    — накануне срока «я должен» и в день срока «мне должны»;
- *   events   — за 3 дня до события.
+ *   events   — за 3 дня до события;
+ *   nudge    — раз в день, в разное время: «сегодня можно ещё …» или совет записать траты;
+ *   over     — сразу, как только траты вывели за лимит на сегодня (раз в день).
  */
-export const NOTIFY_KINDS = ['salary', 'payments', 'evening', 'debts', 'events'];
-export const DEFAULT_NOTIFY = { enabled: true, kinds: { salary: true, payments: true, evening: true, debts: true, events: true } };
+export const NOTIFY_KINDS = ['salary', 'payments', 'evening', 'nudge', 'over', 'debts', 'events'];
+export const DEFAULT_NOTIFY = {
+  enabled: true,
+  kinds: { salary: true, payments: true, evening: true, nudge: true, over: true, debts: true, events: true },
+};
 const HORIZON_DAYS = 14;
 const EVENT_LEAD_DAYS = 3;
 
@@ -122,9 +127,19 @@ export function buildDigest(state, todayIso = todayISO()) {
   return { date: todayIso, text: lines.join('\n').slice(0, 1500), empty: todays.length === 0 };
 }
 
+/**
+ * Снимок «сколько можно сегодня» для бота: по нему он предупреждает о превышении лимита
+ * (и при тратах, записанных в чат) и пишет днём «сегодня можно ещё …». В копейках/тийинах.
+ * cats — категории ежедневных трат (обед, транспорт): они отложены отдельно и лимит не уменьшают.
+ */
+export function buildLimit(state, todayIso = todayISO()) {
+  const sum = getSummary(state, todayIso);
+  return { date: todayIso, left: sum.leftToday, cats: [...new Set(state.dailyBudgets.map((b) => b.categoryId))].slice(0, 20) };
+}
+
 /** Что уходит на сервер (POST /api/reminders). */
 export function reminderPayload(state, todayIso = todayISO()) {
-  const { enabled } = notifySettings(state);
+  const { enabled, kinds } = notifySettings(state);
   const t = (key) => translate(state.settings.lang, key);
   return {
     enabled,
@@ -135,6 +150,8 @@ export function reminderPayload(state, todayIso = todayISO()) {
     items: enabled ? buildReminders(state, todayIso) : [],
     asks: enabled ? buildAsks(state, todayIso) : [],
     digest: enabled ? buildDigest(state, todayIso) : null,
-    evening: notifySettings(state).kinds.evening,
+    evening: kinds.evening,
+    nudge: kinds.nudge,
+    limit: enabled && kinds.over ? buildLimit(state, todayIso) : null,
   };
 }

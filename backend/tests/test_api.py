@@ -47,6 +47,11 @@ class FakeTelegram:
         self.answers.append({"id": callback_id, "text": text})
         return True
 
+    webhook_info = {"url": "https://bot.example/webhook", "pending_update_count": 0}
+
+    async def get_webhook_info(self):
+        return self.webhook_info
+
 
 @pytest.fixture
 def api(monkeypatch):

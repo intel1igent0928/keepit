@@ -436,7 +436,7 @@
   "notify.button": "Open KeepIt",
   "settings.notify": "Telegram reminders",
   "settings.notifyOn": "Send reminders",
-  "settings.notifyHint": "In the morning, around 8:00 Tashkent time — reminders and questions; in the evening, around 20:00 — the day summary. You can write expenses to the bot: “lunch 35000”.",
+  "settings.notifyHint": "Mornings around 8:00 Tashkent time — reminders and questions; during the day — how much is left for today (a different time each day); evenings around 20:00 — the day's summary. You can write expenses to the bot right in the chat: \"lunch 35000\".",
   "settings.notifyOff": "Reminders will work once the server is connected.",
   "settings.notify.salary": "On payday — ask whether it arrived",
   "settings.notify.payments": "Payments: the day before and a question on the due day",
@@ -532,5 +532,7 @@
   "home.planRecord": "Log",
   "home.planRest": "Everything else today",
   "home.weekAvg": "~{amount} a day",
-  "home.weekEmpty": "Log your spending — your week will show up here"
+  "home.weekEmpty": "Log your spending — your week will show up here",
+  "settings.notify.nudge": "Once a day — how much is left for today",
+  "settings.notify.over": "Right away if I go over the limit"
 }

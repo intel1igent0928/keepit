@@ -436,7 +436,7 @@
   "notify.button": "KeepIt ni ochish",
   "settings.notify": "Telegramda eslatmalar",
   "settings.notifyOn": "Eslatmalarni yuborish",
-  "settings.notifyHint": "Ertalab, Toshkent vaqti bilan 8:00 atrofida — eslatmalar va savollar; kechqurun 20:00 atrofida — kun yakuni. Xarajatlarni botga yozish mumkin: «tushlik 35000».",
+  "settings.notifyHint": "Ertalab, Toshkent vaqti bilan 8:00 atrofida — eslatmalar va savollar; kunduzi — bugun yana qancha sarflash mumkin (har kuni boshqa vaqtda); kechqurun, 20:00 atrofida — kun yakuni. Xarajatlarni botga chatda yozish mumkin: «tushlik 35000».",
   "settings.notifyOff": "Eslatmalar server ulangandan keyin ishlaydi.",
   "settings.notify.salary": "Maosh kuni — keldimi, deb so'rayman",
   "settings.notify.payments": "To'lovlar: bir kun oldin va to'lov kuni savol",
@@ -532,5 +532,7 @@
   "home.planRecord": "Yozish",
   "home.planRest": "Bugun qolgan xarajatlarga",
   "home.weekAvg": "kuniga ~{amount}",
-  "home.weekEmpty": "Xarajatlarni yozing — haftangiz shu yerda chiqadi"
+  "home.weekEmpty": "Xarajatlarni yozing — haftangiz shu yerda chiqadi",
+  "settings.notify.nudge": "Kuniga bir marta — bugun yana qancha mumkin",
+  "settings.notify.over": "Limitdan oshsam — darhol"
 }

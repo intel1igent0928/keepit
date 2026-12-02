@@ -180,6 +180,45 @@ TEXTS = {
 }
 
 
+TEXTS["ru"].update({
+    "over_alert": ("⚠️ <b>Лимит на сегодня превышен</b>\n"
+                   "Уже <b>{amount}</b> сверх лимита. Завтра можно будет потратить чуть меньше — "
+                   "лучше сегодня больше не тратить."),
+    "nudge_left": "💸 Сегодня можно потратить ещё <b>{amount}</b>.\nБыли траты? Напиши сюда, например: <code>такси 20к</code>",
+})
+TEXTS["uz"].update({
+    "over_alert": ("⚠️ <b>Bugungi limit oshib ketdi</b>\n"
+                   "Limitdan <b>{amount}</b> ortiq sarflandi. Ertangi limit biroz kamayadi — "
+                   "bugun boshqa sarflamaslikka harakat qiling."),
+    "nudge_left": "💸 Bugun yana <b>{amount}</b> sarflash mumkin.\nXarajatlar bo'ldimi? Shu yerga yozing, masalan: <code>taksi 20k</code>",
+})
+TEXTS["en"].update({
+    "over_alert": ("⚠️ <b>Today's limit is exceeded</b>\n"
+                   "You're <b>{amount}</b> over. Tomorrow's limit will be a bit smaller — "
+                   "better not to spend more today."),
+    "nudge_left": "💸 You can still spend <b>{amount}</b> today.\nAny expenses? Write here, e.g.: <code>taxi 20k</code>",
+})
+
+# Дневное напоминание, когда приложение сегодня не открывали: каждый день другой текст.
+TEXTS_NUDGE = {
+    "ru": [
+        "👋 Как день? Если были траты — напиши сюда, например: <code>обед 35 тыс</code>",
+        "📊 Загляни в KeepIt — там видно, сколько можно потратить сегодня.",
+        "✍️ Пара секунд: запиши сегодняшние траты, чтобы лимит был точным. Например: <code>такси 20к</code>",
+    ],
+    "uz": [
+        "👋 Kuningiz qanday? Xarajatlar bo'lsa — shu yerga yozing, masalan: <code>tushlik 35 ming</code>",
+        "📊 KeepIt'ga qarang — bugun qancha sarflash mumkinligi ko'rinadi.",
+        "✍️ Bir necha soniya: limit aniq bo'lishi uchun bugungi xarajatlarni yozing. Masalan: <code>taksi 20k</code>",
+    ],
+    "en": [
+        "👋 How's your day? Any expenses — write them here, e.g.: <code>lunch 35k</code>",
+        "📊 Take a look at KeepIt — it shows how much you can spend today.",
+        "✍️ A few seconds: log today's expenses so your limit stays accurate. E.g.: <code>taxi 20k</code>",
+    ],
+}
+
+
 def pick_lang(code: str | None) -> str:
     code = (code or "ru")[:2].lower()
     if code in TEXTS:

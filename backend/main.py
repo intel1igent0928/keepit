@@ -35,9 +35,10 @@ from urllib.parse import quote, urlsplit
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from bot import category_name, fmt_money, parse_expense, pick_lang, tr
+from bot import TEXTS_NUDGE, category_name, fmt_money, parse_expense, pick_lang, tr
 from security import InvalidInitData, esc, verify_init_data
 from store import USERS_KEY, Store, inbox_key, make_store, reminders_key
 
@@ -100,9 +101,16 @@ class Telegram:
             payload["text"] = text
         return await self._call("answerCallbackQuery", payload)
 
+    async def get_webhook_info(self) -> dict:
+        return await self._call("getWebhookInfo", {})
+
 
 class TelegramError(Exception):
-    pass
+    @property
+    def user_gone(self) -> bool:
+        """Пользователь остановил или удалил бота — это не сбой, админу об этом не пишем."""
+        text = str(self).lower()
+        return any(w in text for w in ("blocked", "deactivated", "chat not found", "kicked"))
 
 
 telegram = Telegram()
@@ -150,6 +158,58 @@ def local_today() -> str:
 def ask_token(key: str) -> str:
     """Короткий ключ для кнопки: в callback_data влезает только 64 байта, а ключ плана длиннее."""
     return hashlib.sha256(key.encode()).hexdigest()[:10]
+
+
+# ── Сбои — сразу админу ───────────────────────────────────────────────────────
+ALERT_COOLDOWN = timedelta(hours=3)
+
+
+async def alert_admin(kind: str, text: str) -> None:
+    """Написать админу о сбое. Одно и то же — не чаще раза в 3 часа, чтобы не засыпать сообщениями.
+    Если сообщить не удалось — основной запрос всё равно не роняем."""
+    if not settings.admin_chat_id:
+        return
+    try:
+        key = f"alert:{kind}"
+        now = datetime.now(timezone.utc)
+        last = await store.get_json(key)
+        if last and now - datetime.fromisoformat(last["at"]) < ALERT_COOLDOWN:
+            return
+        await store.set_json(key, {"at": now.isoformat()})
+        await telegram.send_message(settings.admin_chat_id, f"⚠️ <b>KeepIt · {esc(kind)}</b>\n\n{esc(text)[:1500]}")
+    except Exception:  # noqa: BLE001 — о сбое при сообщении о сбое сообщить уже некому
+        pass
+
+
+async def check_webhook() -> None:
+    """Telegram не может достучаться до /webhook (сменился секрет, сервер падает) — бот молчит. Пишем админу."""
+    try:
+        info = await telegram.get_webhook_info()
+    except Exception as exc:  # noqa: BLE001
+        await alert_admin("бот", f"Не удалось спросить Telegram о вебхуке: {exc}")
+        return
+    if not info.get("url"):
+        await alert_admin("вебхук", "Вебхук не установлен — бот не получает сообщения. Нужно снова вызвать setWebhook.")
+        return
+    error_at = info.get("last_error_date") or 0
+    if error_at and datetime.now(timezone.utc).timestamp() - error_at < 6 * 3600:
+        await alert_admin(
+            "вебхук",
+            f"Telegram не может доставить сообщения боту: {info.get('last_error_message', '?')}\n"
+            f"Ждут в очереди: {info.get('pending_update_count', 0)}. Проверь WEBHOOK_SECRET в Vercel и setWebhook.",
+        )
+
+
+async def report_failures(job: str, errors: list[str], total: int) -> None:
+    """После рассылки: что-то не дошло не потому, что человек остановил бота, — это сбой."""
+    if errors:
+        await alert_admin(f"рассылка {job}", f"Не доставлено {len(errors)} из {total}.\nПоследняя ошибка: {errors[-1]}")
+
+
+@app.exception_handler(Exception)
+async def on_server_error(request: Request, exc: Exception):
+    await alert_admin("ошибка сервера", f"{request.method} {request.url.path}\n{type(exc).__name__}: {exc}")
+    return JSONResponse({"ok": False, "detail": "server error"}, status_code=500)
 
 
 @app.get("/health")
@@ -228,6 +288,58 @@ class RemindersIn(BaseModel):
     asks: list[AskItem] = Field(default_factory=list, max_length=30)
     digest: Digest | None = None
     evening: bool = True
+    limit: Limit | None = None
+    nudge: bool = True  # раз в день, в разное время: «сегодня можно ещё …» / «запиши траты»
+
+
+class Limit(BaseModel):
+    """Снимок «сколько можно сегодня» после последней записи в приложении (в копейках/тийинах).
+    cats — категории ежедневных трат (обед, транспорт): они отложены отдельно и лимит не уменьшают."""
+    date: str = Field(pattern=DATE)
+    left: int
+    cats: list[str] = Field(default_factory=list, max_length=20)
+
+
+RemindersIn.model_rebuild()
+
+
+def left_today(data: dict, inbox: dict, today: str) -> int | None:
+    """Сколько можно сегодня сейчас: снимок приложения минус траты из чата, которые приложение ещё не забрало.
+    None — приложение сегодня не открывали, точной цифры нет."""
+    lim = data.get("limit") or {}
+    if lim.get("date") != today:
+        return None
+    cats = set(lim.get("cats", []))
+    chat = sum(
+        r["amount"] for r in inbox.get("recent", [])
+        if r["date"] == today and not r.get("acked") and not r.get("income") and r.get("category") not in cats
+    )
+    return lim["left"] - chat
+
+
+async def maybe_over_alert(user_id: int | str, data: dict | None = None) -> None:
+    """Вышел за лимит на сегодня — сразу сообщение в чат. Один раз в день, чтобы не надоедать."""
+    key = reminders_key(int(user_id))
+    data = data if data is not None else await store.get_json(key)
+    today = local_today()
+    if not data or data.get("over_alert") == today:
+        return
+    left = left_today(data, await store.get_json(inbox_key(user_id)) or {}, today)
+    if left is None or left >= 0:
+        return
+    lang = data.get("lang", "ru")
+    try:
+        await telegram.send_message(
+            data.get("chat_id", user_id),
+            tr(lang, "over_alert", amount=fmt_money(-left / 100, data.get("currency", "UZS"))),
+            open_app_button(tr(lang, "open")),
+        )
+    except TelegramError as exc:
+        if not exc.user_gone:
+            await alert_admin("предупреждение о лимите", str(exc))
+        return
+    data["over_alert"] = today
+    await store.set_json(key, data)
 
 
 async def ensure_member(user_id: int, lang: str) -> dict:
@@ -250,7 +362,7 @@ async def save_reminders(body: RemindersIn, user: User):
         await store.remove_member(USERS_KEY, str(user["id"]))
         return {"ok": True, "count": 0}
     old = await store.get_json(key) or {}
-    await store.set_json(key, {
+    data = {
         "chat_id": user["id"],
         "title": body.title,
         "button": body.button,
@@ -260,11 +372,17 @@ async def save_reminders(body: RemindersIn, user: User):
         "asks": [a.model_dump() for a in body.asks],
         "digest": body.digest.model_dump() if body.digest else None,
         "evening": body.evening,
+        "limit": body.limit.model_dump() if body.limit else None,
+        "nudge": body.nudge,
         "sent": old.get("sent", []),  # ключи уже отправленных — чтобы не повторяться
         "asked": old.get("asked", []),
         "evening_sent": old.get("evening_sent"),
-    })
+        "over_alert": old.get("over_alert"),
+        "nudge_sent": old.get("nudge_sent"),
+    }
+    await store.set_json(key, data)
     await store.add_member(USERS_KEY, str(user["id"]))
+    await maybe_over_alert(user["id"], data)  # трата в приложении вывела за лимит — сразу в чат
     return {"ok": True, "count": len(body.items) + len(body.asks)}
 
 
@@ -290,9 +408,12 @@ def require_cron(authorization: str) -> None:
 async def cron(authorization: Annotated[str, Header()] = ""):
     """Утро: одно сообщение со всеми напоминаниями на сегодня + по сообщению с кнопками на каждый вопрос."""
     require_cron(authorization)
+    await check_webhook()
     today = local_today()
     sent_to, failed = 0, 0
-    for member in await store.members(USERS_KEY):
+    errors: list[str] = []
+    members = await store.members(USERS_KEY)
+    for member in members:
         key = reminders_key(int(member))
         data = await store.get_json(key)
         if not data:
@@ -315,8 +436,10 @@ async def cron(authorization: Annotated[str, Header()] = ""):
                 asked.add(ask["key"])
             if due or asks:
                 sent_to += 1
-        except TelegramError:
+        except TelegramError as exc:
             failed += 1  # например, пользователь остановил бота — попробуем завтра
+            if not exc.user_gone:
+                errors.append(str(exc))
         # прошедшее больше не нужно
         data["items"] = [i for i in data.get("items", []) if i["date"] >= today]
         data["sent"] = sorted(k for k in sent if any(i["key"] == k for i in data["items"]))
@@ -324,6 +447,7 @@ async def cron(authorization: Annotated[str, Header()] = ""):
         data["asks"] = recent_asks  # вчерашние оставляем на неделю — кнопки под старым сообщением ещё работают
         data["asked"] = sorted(k for k in asked if any(a["key"] == k for a in recent_asks))
         await store.set_json(key, data)
+    await report_failures("утро", errors, len(members))
     return {"ok": True, "date": today, "sent": sent_to, "failed": failed}
 
 
@@ -332,9 +456,12 @@ async def cron_evening(authorization: Annotated[str, Header()] = ""):
     """Вечер: «Итоги дня» из сводки приложения + траты из чата, которые приложение ещё не забрало.
     Ничего не записано — мягкое напоминание «напиши сюда, например: обед 35000»."""
     require_cron(authorization)
+    await check_webhook()
     today = local_today()
     sent_to, failed = 0, 0
-    for member in await store.members(USERS_KEY):
+    errors: list[str] = []
+    members = await store.members(USERS_KEY)
+    for member in members:
         key = reminders_key(int(member))
         data = await store.get_json(key)
         if not data or not data.get("evening", True) or data.get("evening_sent") == today:
@@ -362,9 +489,61 @@ async def cron_evening(authorization: Annotated[str, Header()] = ""):
             data["evening_sent"] = today
             await store.set_json(key, data)
             sent_to += 1
-        except TelegramError:
+        except TelegramError as exc:
             failed += 1
+            if not exc.user_gone:
+                errors.append(str(exc))
+    await report_failures("вечер", errors, len(members))
     return {"ok": True, "date": today, "sent": sent_to, "failed": failed}
+
+
+# ── Бот напоминает о себе раз в день, каждый день в разное время ─────────────
+# Vercel на бесплатном тарифе запускает каждое расписание раз в день (в пределах часа), поэтому
+# в vercel.json четыре дневных запуска — 11, 13, 15 и 17 часов по Ташкенту. Каждому человеку каждый день
+# достаётся один из них (по хэшу id и даты) — так время каждый день разное, а сообщение одно.
+NUDGE_SLOTS = 4
+
+
+def nudge_slot(user_id: int | str, today: str) -> int:
+    return int(hashlib.sha256(f"{user_id}:{today}".encode()).hexdigest(), 16) % NUDGE_SLOTS
+
+
+@app.get("/api/cron/nudge/{slot}")
+async def cron_nudge(slot: int, authorization: Annotated[str, Header()] = ""):
+    """Днём: «Сегодня можно ещё 120 000» (если приложение сегодня открывали) или короткий совет записать траты.
+    Кто уже за лимитом — не трогаем: ему пришло предупреждение."""
+    require_cron(authorization)
+    await check_webhook()
+    today = local_today()
+    sent_to = 0
+    errors: list[str] = []
+    members = await store.members(USERS_KEY)
+    for member in members:
+        if nudge_slot(member, today) != slot % NUDGE_SLOTS:
+            continue
+        key = reminders_key(int(member))
+        data = await store.get_json(key)
+        if not data or not data.get("nudge", True) or data.get("nudge_sent") == today:
+            continue
+        lang = data.get("lang", "ru")
+        left = left_today(data, await store.get_json(inbox_key(member)) or {}, today)
+        if left is not None and left < 0:
+            continue
+        if left is not None:
+            text = tr(lang, "nudge_left", amount=fmt_money(left / 100, data.get("currency", "UZS")))
+        else:
+            tips = TEXTS_NUDGE[lang] if lang in TEXTS_NUDGE else TEXTS_NUDGE["ru"]
+            text = tips[datetime.fromisoformat(today).toordinal() % len(tips)]
+        try:
+            await telegram.send_message(data["chat_id"], text, open_app_button(tr(lang, "open")))
+            data["nudge_sent"] = today
+            await store.set_json(key, data)
+            sent_to += 1
+        except TelegramError as exc:
+            if not exc.user_gone:
+                errors.append(str(exc))
+    await report_failures("днём", errors, len(members))
+    return {"ok": True, "date": today, "slot": slot, "sent": sent_to}
 
 
 # ── Входящие из чата для приложения ───────────────────────────────────────────
@@ -473,6 +652,8 @@ async def handle_text(chat_id: int, user_id: int, text: str, lang_code: str | No
         row.append({"text": tr(lang, "edit"), "web_app": {"url": app_url(tx=tx_id)}})
     row.append({"text": tr(lang, "delete"), "callback_data": f"d:{tx_id}"})
     await telegram.send_message(chat_id, reply, {"inline_keyboard": [row]})
+    if not parsed.income:
+        await maybe_over_alert(user_id)  # трата из чата вывела за лимит — предупредить сразу
 
 
 async def handle_callback(cb: dict) -> None:
@@ -541,8 +722,8 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: Annotated[s
     if update.get("callback_query"):
         try:
             await handle_callback(update["callback_query"])
-        except TelegramError:
-            pass
+        except Exception as exc:  # noqa: BLE001
+            await webhook_failed(exc)
         return {"ok": True}
 
     message = update.get("message") or {}
@@ -573,6 +754,14 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: Annotated[s
         elif chat.get("type") == "private" and sender.get("id"):
             # Траты текстом — только в личке с ботом и только от самого пользователя.
             await handle_text(chat_id, sender["id"], text, sender.get("language_code"))
-    except TelegramError:
-        pass
+    except Exception as exc:  # noqa: BLE001
+        await webhook_failed(exc)
     return {"ok": True}
+
+
+async def webhook_failed(exc: Exception) -> None:
+    """Ошибка при ответе боту. Telegram всё равно отвечаем «ok» — иначе он будет слать то же сообщение снова и снова.
+    Пользователь остановил бота — не сбой; всё остальное — админу."""
+    if isinstance(exc, TelegramError) and exc.user_gone:
+        return
+    await alert_admin("бот не ответил", f"{type(exc).__name__}: {exc}")

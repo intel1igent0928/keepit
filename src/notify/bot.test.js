@@ -100,3 +100,27 @@ describe('входящие из чата', () => {
     expect(store.get().skips).toContain('income:job:2026-12-10');
   });
 });
+
+describe('снимок лимита для бота (предупреждение и «сегодня можно ещё»)', () => {
+  it('сколько можно сегодня и категории ежедневных трат; выключено — не отправляем', () => {
+    let s = scenario({ recurring: [], incomePlans: [], dailyBudgets: [{ id: 'l', name: 'Обед', amount: M(35_000), days: 'all', categoryId: 'lunch' }] });
+    s = addTransaction(s, { type: 'income', amount: M(1_000_000), accountId: 'wallet', categoryId: 'extra', date: '2026-11-30' }, at('2026-11-30')).state;
+    const p = reminderPayload(s, '2026-11-30');
+    expect(p.limit.date).toBe('2026-11-30');
+    expect(p.limit.cats).toEqual(['lunch']);
+    expect(Number.isInteger(p.limit.left)).toBe(true);
+    expect(p.nudge).toBe(true);
+
+    const off = { ...s, settings: { ...s.settings, notify: { enabled: true, kinds: { over: false, nudge: false } } } };
+    expect(reminderPayload(off, '2026-11-30')).toMatchObject({ limit: null, nudge: false });
+  });
+
+  it('трата «сверх плана» уменьшает left ровно на свою сумму, обед — нет', () => {
+    const base = scenario({ recurring: [], incomePlans: [], dailyBudgets: [{ id: 'l', name: 'Обед', amount: M(35_000), days: 'all', categoryId: 'lunch' }] });
+    const before = reminderPayload(base, '2026-11-30').limit.left;
+    const taxi = addTransaction(base, { type: 'expense', amount: M(20_000), accountId: 'wallet', categoryId: 'transport', date: '2026-11-30' }, at('2026-11-30')).state;
+    expect(reminderPayload(taxi, '2026-11-30').limit.left).toBe(before - M(20_000));
+    const lunch = addTransaction(base, { type: 'expense', amount: M(30_000), accountId: 'wallet', categoryId: 'lunch', date: '2026-11-30' }, at('2026-11-30')).state;
+    expect(reminderPayload(lunch, '2026-11-30').limit.left).toBe(before);
+  });
+});

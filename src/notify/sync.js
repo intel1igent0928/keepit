@@ -19,30 +19,40 @@ const writeHash = (h) => {
 };
 
 /**
- * Отправлять расписание напоминаний на сервер, когда оно меняется:
- * через несколько секунд после правки и один раз при запуске. Если расписание то же — не отправляем.
+ * Отправлять расписание, сводку дня и снимок лимита на сервер, когда они меняются:
+ * через полторы секунды после каждой записи, при запуске и сразу, когда приложение сворачивают или закрывают
+ * (запрос с keepalive доходит, даже если Telegram уже закрыл окно). Если ничего не поменялось — не отправляем.
+ * Так вечерние итоги и предупреждение о лимите знают о каждой трате, а не только о тех, после которых
+ * приложение оставалось открытым несколько секунд.
  * Работает только внутри Telegram и только если задан адрес бэкенда (VITE_BACKEND_URL).
  */
-export function startReminderSync(store, { delayMs = 4000 } = {}) {
+export function startReminderSync(store, { delayMs = 1500 } = {}) {
   if (!BACKEND_URL || !inTelegram()) return () => {};
   let timer = null;
-  const run = async () => {
+  const run = async ({ keepalive = false } = {}) => {
+    clearTimeout(timer);
     const state = store.get();
     if (!state.settings.onboarded) return;
     const payload = reminderPayload(state);
     const hash = JSON.stringify(payload);
     if (hash === readHash()) return;
-    const res = await syncReminders(payload);
+    const res = await syncReminders(payload, { keepalive });
     if (res.ok) writeHash(hash);
   };
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(run, delayMs);
   };
+  const flush = () => run({ keepalive: true });
+  const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
   schedule();
   const unsubscribe = store.subscribe(schedule);
+  document.addEventListener('visibilitychange', onVisibility);
+  globalThis.addEventListener?.('pagehide', flush);
   return () => {
     clearTimeout(timer);
     unsubscribe();
+    document.removeEventListener('visibilitychange', onVisibility);
+    globalThis.removeEventListener?.('pagehide', flush);
   };
 }

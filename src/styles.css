@@ -1,8 +1,7 @@
 /*
- * KeepIt — мягкий персиковый дизайн.
- * Персик и коралл (главное), лаванда, небесно-голубой и сливочный — у каждого экрана своя «витрина»
- * со своим живым узором. Текст — тёплый какао. Никакого неона и «банковской» строгости:
- * нежные градиенты, мягкие тени, скругления. Суммы — Manrope 800, заголовки — Lora.
+ * KeepIt — спокойный, сдержанный дизайн.
+ * Тёплые нейтральные фоны, один акцентный цвет (терракота), сплошные заливки без градиентов,
+ * карточки — с тонкой кромкой вместо теней. Один шрифт — Manrope.
  */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,7 +18,7 @@
 
   --accent: #f08a68;
   --accent-strong: #c65d3c;
-  --accent-on: #3a1e14;
+  --accent-on: #ffffff;
   --accent-soft: #ffe7dc;
   --savings: #6a7ed6;
   --savings-soft: #eaedfd;
@@ -29,17 +28,17 @@
   --honey-soft: #fff1da;
   --gold: #e9a07e;
 
-  --btn-grad: linear-gradient(180deg, #ffc0a4 0%, #ff9a78 100%);
-  --btn-shadow: 0 10px 22px rgba(255, 138, 100, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --btn-grad: #c65d3c;
+  --btn-shadow: none;
   --chrome-header: #ffe3d3;
 
   --band-ink: #3a2a24;
   --band-ink-2: rgba(58, 42, 36, 0.62);
-  --glass-bg: rgba(255, 255, 255, 0.55);
-  --glass-line: rgba(255, 255, 255, 0.75);
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-line: rgba(58, 42, 36, 0.08);
 
-  --shadow-card: 0 10px 26px rgba(150, 90, 60, 0.08), 0 1px 3px rgba(150, 90, 60, 0.06);
-  --shadow-lift: 0 18px 40px rgba(150, 90, 60, 0.16), 0 2px 6px rgba(150, 90, 60, 0.06);
+  --shadow-card: 0 0 0 1px var(--line);
+  --shadow-lift: 0 0 0 1px var(--line), 0 6px 18px rgba(60, 40, 30, 0.06);
   --scrim: rgba(58, 42, 36, 0.34);
   --toast-bg: #3a2a24;
   --toast-ink: #fff4ee;
@@ -50,7 +49,7 @@
   --r-sm: 12px;
 
   --font-ui: 'Manrope', -apple-system, 'Segoe UI', system-ui, sans-serif;
-  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-serif: var(--font-ui);
 
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
@@ -81,17 +80,17 @@
   --honey-soft: rgba(240, 192, 112, 0.14);
   --gold: #ffb898;
 
-  --btn-grad: linear-gradient(180deg, #ffbea2 0%, #ff9874 100%);
-  --btn-shadow: 0 10px 24px rgba(255, 140, 100, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  --btn-grad: #f39a78;
+  --btn-shadow: none;
   --chrome-header: #4a2c2a;
 
   --band-ink: #fbefe9;
   --band-ink-2: rgba(251, 239, 233, 0.66);
-  --glass-bg: rgba(255, 255, 255, 0.08);
-  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-line: rgba(255, 255, 255, 0.08);
 
-  --shadow-card: none;
-  --shadow-lift: 0 14px 34px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 0 0 1px var(--line);
+  --shadow-lift: 0 0 0 1px var(--line), 0 8px 24px rgba(0, 0, 0, 0.3);
   --scrim: rgba(10, 8, 6, 0.55);
   --toast-bg: #f8ede8;
   --toast-ink: #1b1416;
@@ -211,7 +210,7 @@ input, textarea, select { font: inherit; color: inherit; }
 
 .segmented { display: flex; gap: 2px; padding: 4px; border-radius: var(--r-md); background: var(--surface-3); }
 .segmented button { flex: 1; min-height: 40px; border-radius: 12px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
-.segmented button.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(60, 45, 30, 0.1); }
+.segmented button.active { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 .segmented button.active.income { color: var(--accent); }
 .segmented button.active.transfer { color: var(--savings); }
 
@@ -247,7 +246,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .tab-add {
   flex: none; width: 54px; height: 54px; margin: 0 4px; border-radius: 18px; display: grid; place-items: center;
   background: var(--accent); color: var(--accent-on);
-  box-shadow: 0 6px 16px rgba(63, 122, 99, 0.25);
+  box-shadow: none;
 }
 [data-theme='dark'] .tab-add { box-shadow: none; }
 .tab-add svg { width: 24px; height: 24px; }
@@ -597,49 +596,48 @@ input, textarea, select { font: inherit; color: inherit; }
 
 /* ══ Витрины: у каждого экрана свой оттенок и свой узор ═════════════ */
 .band {
-  --band-bg: linear-gradient(165deg, #ffe4d4 0%, #ffd0bb 55%, #ffbfa5 100%);
+  --band-bg: #fbe7dc;
   --glow-1: rgba(255, 255, 255, 0.75);
   --glow-2: rgba(255, 150, 120, 0.45);
   --pattern: rgba(255, 255, 255, 0.7);
-  --fill: linear-gradient(90deg, #ff9f7d, #f07a58);
+  --fill: var(--accent-strong);
   position: relative; overflow: hidden; isolation: isolate;
   margin: calc(-14px - env(safe-area-inset-top)) -18px 0;
   padding: calc(16px + env(safe-area-inset-top)) 20px 64px;
-  border-radius: 0 0 34px 34px;
+  border-radius: 0 0 28px 28px;
   color: var(--band-ink);
   background: var(--band-bg);
 }
 /* Операции — «сумерки»: лаванда → персик */
 .band-ops {
-  --band-bg: linear-gradient(165deg, #efe5fb 0%, #f4dbe8 55%, #fbd9cc 100%);
+  --band-bg: #efe9f3;
   --glow-1: rgba(255, 255, 255, 0.7);
   --glow-2: rgba(190, 160, 240, 0.4);
   --pattern: rgba(255, 255, 255, 0.75);
 }
 /* Копилка — «небо»: голубой → сирень */
 .band-savings {
-  --band-bg: linear-gradient(165deg, #e2eafd 0%, #e6e0fa 55%, #f3e1f1 100%);
+  --band-bg: #e7ebf7;
   --glow-1: rgba(255, 255, 255, 0.75);
   --glow-2: rgba(140, 160, 240, 0.38);
   --pattern: rgba(255, 255, 255, 0.8);
-  --fill: linear-gradient(90deg, #9fb0f5, #6a7ed6);
+  --fill: var(--savings);
 }
 /* Ещё — «сливки»: масляно-кремовый */
 .band-more {
-  --band-bg: linear-gradient(165deg, #fff3db 0%, #ffe6cb 55%, #ffd9c6 100%);
+  --band-bg: #f9eedf;
   --glow-1: rgba(255, 255, 255, 0.8);
   --glow-2: rgba(255, 196, 120, 0.4);
   --pattern: rgba(201, 138, 44, 0.22);
 }
-[data-theme='dark'] .band { --band-bg: linear-gradient(165deg, #4b2d2a 0%, #3a2321 55%, #2a1a1b 100%); --glow-1: rgba(255, 170, 140, 0.22); --glow-2: rgba(255, 120, 100, 0.18); --pattern: rgba(255, 190, 160, 0.16); }
-[data-theme='dark'] .band-ops { --band-bg: linear-gradient(165deg, #3a2d4d 0%, #2f2338 55%, #2a1c23 100%); --glow-1: rgba(200, 170, 255, 0.2); --glow-2: rgba(255, 160, 140, 0.15); --pattern: rgba(220, 200, 255, 0.14); }
-[data-theme='dark'] .band-savings { --band-bg: linear-gradient(165deg, #27324f 0%, #252642 55%, #241d2e 100%); --glow-1: rgba(160, 180, 255, 0.2); --glow-2: rgba(200, 170, 255, 0.15); --pattern: rgba(190, 205, 255, 0.15); }
-[data-theme='dark'] .band-more { --band-bg: linear-gradient(165deg, #4a3826 0%, #39291f 55%, #2a1d1a 100%); --glow-1: rgba(255, 210, 150, 0.2); --glow-2: rgba(255, 170, 130, 0.15); --pattern: rgba(255, 215, 160, 0.18); }
+[data-theme='dark'] .band { --band-bg: #2e2224; --glow-1: rgba(255, 170, 140, 0.22); --glow-2: rgba(255, 120, 100, 0.18); --pattern: rgba(255, 190, 160, 0.16); }
+[data-theme='dark'] .band-ops { --band-bg: #2a2430; --glow-1: rgba(200, 170, 255, 0.2); --glow-2: rgba(255, 160, 140, 0.15); --pattern: rgba(220, 200, 255, 0.14); }
+[data-theme='dark'] .band-savings { --band-bg: #232734; --glow-1: rgba(160, 180, 255, 0.2); --glow-2: rgba(200, 170, 255, 0.15); --pattern: rgba(190, 205, 255, 0.15); }
+[data-theme='dark'] .band-more { --band-bg: #2e2620; --glow-1: rgba(255, 210, 150, 0.2); --glow-2: rgba(255, 170, 130, 0.15); --pattern: rgba(255, 215, 160, 0.18); }
 
-.band-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+/* Узоры и «свечение» витрин выключены — фон спокойный и ровный. */
+.band-bg, .band-full .band-bg { display: none; }
 .band-glow { position: absolute; border-radius: 50%; will-change: transform; }
-.band-glow.g1 { width: 300px; height: 300px; top: -120px; left: -80px; background: radial-gradient(circle, var(--glow-1), transparent 65%); animation: band-drift-1 16s ease-in-out infinite alternate; }
-.band-glow.g2 { width: 360px; height: 360px; bottom: -200px; right: -120px; background: radial-gradient(circle, var(--glow-2), transparent 65%); animation: band-drift-2 20s ease-in-out infinite alternate; }
 @keyframes band-drift-1 { to { transform: translate(60px, 40px) scale(1.15); } }
 @keyframes band-drift-2 { to { transform: translate(-70px, -40px) scale(1.12); } }
 
@@ -665,9 +663,8 @@ input, textarea, select { font: inherit; color: inherit; }
 /* «Стекло» на витрине */
 .glass {
   background: var(--glass-bg);
-  box-shadow: inset 0 0 0 1px var(--glass-line), 0 4px 14px rgba(150, 90, 60, 0.06);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
   color: var(--band-ink);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 .glass-pill { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 13px; border-radius: 99px; font-size: 13px; font-weight: 600; white-space: nowrap; flex: none; }
 .glass-pill b { color: var(--accent-strong); font-weight: 800; }
@@ -680,8 +677,8 @@ input, textarea, select { font: inherit; color: inherit; }
 .band-value { font-family: var(--font-ui); font-size: 48px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--band-ink); }
 .band-cur { font-size: 16px; font-weight: 700; color: var(--band-ink-2); }
 .band.over .band-value { color: var(--brick); }
-.band-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 1px 2px rgba(150, 90, 60, 0.1); overflow: hidden; }
-[data-theme='dark'] .band-track { background: rgba(255, 255, 255, 0.12); }
+.band-track { height: 6px; border-radius: 3px; background: rgba(58, 42, 36, 0.08); overflow: hidden; }
+[data-theme='dark'] .band-track { background: rgba(255, 255, 255, 0.1); }
 .band-fill { height: 100%; border-radius: 4px; background: var(--fill); transition: width 0.9s var(--ease); }
 .band.over .band-fill { background: var(--brick); }
 .band-caption { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--band-ink-2); }
@@ -736,7 +733,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .band-full .band-glow.g2 { width: 520px; height: 520px; }
 .band-full .band-pattern.rosette { width: 620px; height: 620px; right: -290px; top: -190px; }
 .welcome-logo { animation: welcome-in 0.9s var(--ease) both; }
-.logo-mark { filter: drop-shadow(0 10px 20px rgba(240, 127, 92, 0.3)); }
+.logo-mark { filter: none; }
 /* Стартовый экран: спокойный заголовок тем же шрифтом, что и всё приложение; главное — выбор языка и валюты. */
 .welcome-title { margin-top: 22px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--band-ink); animation: welcome-in 0.9s 0.08s var(--ease) both; }
 .welcome-text { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--band-ink-2); max-width: 30em; animation: welcome-in 0.9s 0.16s var(--ease) both; }
@@ -748,43 +745,43 @@ input, textarea, select { font: inherit; color: inherit; }
 .welcome-label { font-size: 13px; font-weight: 700; color: var(--band-ink-2); margin-top: 6px; }
 .welcome-label:first-child { margin-top: 0; }
 .welcome-settings .chips { margin-top: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.welcome-settings .chip { justify-content: center; min-height: 48px; padding: 0 8px; border-radius: 14px; font-size: 15px; font-weight: 700; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 2px 6px rgba(80, 40, 20, 0.06); }
+.welcome-settings .chip { justify-content: center; min-height: 48px; padding: 0 8px; border-radius: 14px; font-size: 15px; font-weight: 700; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .welcome-settings .chip.active { background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow); }
-.welcome-cta { margin-top: 18px; width: 100%; min-height: 56px; border-radius: 18px; font-size: 16px; font-weight: 800; background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow); transition: transform 0.2s var(--ease); }
+.welcome-cta { margin-top: 18px; width: 100%; min-height: 54px; border-radius: 16px; font-size: 16px; font-weight: 800; background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow); transition: transform 0.2s var(--ease); }
 .welcome-cta:active { transform: scale(0.98); }
 @keyframes welcome-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* Итог онбординга — карточка-«рассвет» */
 .onb .hero {
   position: relative; overflow: hidden; color: var(--band-ink);
-  background: linear-gradient(165deg, #ffe4d4 0%, #ffd0bb 55%, #ffbfa5 100%);
-  box-shadow: var(--shadow-lift);
+  background: #fbe7dc;
+  box-shadow: none;
 }
-[data-theme='dark'] .onb .hero { background: linear-gradient(165deg, #4b2d2a, #3a2321 55%, #2a1a1b); }
+[data-theme='dark'] .onb .hero { background: #2e2224; }
 .onb .hero .label, .onb .hero .sub { color: var(--band-ink-2); }
 .onb .hero .big { color: var(--band-ink); }
 
-[data-theme='dark'] .balance-card, [data-theme='dark'] .search-card { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--line); }
+[data-theme='dark'] .balance-card, [data-theme='dark'] .search-card { box-shadow: var(--shadow-lift); }
 
 /* ══ Кнопки и элементы — мягче и «вкуснее» ══════════════════════════ */
 .btn.primary { background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow); font-weight: 800; }
 .btn.primary:disabled { opacity: 0.45; box-shadow: none; }
-.btn.ghost { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 2px 8px rgba(150, 90, 60, 0.05); }
+.btn.ghost { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .card .btn.ghost { background: var(--surface-2); box-shadow: none; }
 .btn { border-radius: 16px; }
 .chip.active { background: var(--accent-soft); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .segmented { background: var(--surface-3); }
-.segmented button.active { color: var(--accent-strong); box-shadow: 0 3px 10px rgba(150, 90, 60, 0.14); }
+.segmented button.active { color: var(--accent-strong); box-shadow: 0 0 0 1px var(--line); }
 .segmented button.active.transfer { color: var(--savings); }
 .tab.active svg { color: var(--accent-strong); background: var(--accent-soft); }
 .tab-add { background: var(--btn-grad); color: var(--accent-on); border-radius: 20px; box-shadow: var(--btn-shadow); }
-.key { box-shadow: 0 2px 6px rgba(150, 90, 60, 0.06); }
+.key { box-shadow: inset 0 0 0 1px var(--line); }
 [data-theme='dark'] .key { box-shadow: none; }
 .key:active { background: var(--accent-soft); }
 .switch:checked { background: var(--btn-grad); }
 .day.active { background: var(--btn-grad); color: var(--accent-on); }
 .limit-fill, .progress span { background: var(--btn-grad); }
-.progress span { background: linear-gradient(90deg, #9fb0f5, #6a7ed6); }
+.progress span { background: var(--savings); }
 .cat.active .cat-icon { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 .cat.active .cat-name { color: var(--accent-strong); }
 .tpl-icon, .confirm-icon, .tx-icon { background: var(--surface-2); }
@@ -796,7 +793,6 @@ input, textarea, select { font: inherit; color: inherit; }
 .how-link, .onb-edit { color: var(--accent-strong); }
 .note-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 :focus-visible { outline-color: var(--accent); }
-.welcome-cta { background: linear-gradient(180deg, #ff9d7a 0%, #ec7350 100%); color: #fff; box-shadow: 0 12px 26px rgba(236, 115, 80, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 
 /* ══ Иконки: единый линейный набор на мягких подложках ═══════════════ */
 .glyph { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
@@ -823,7 +819,7 @@ input, textarea, select { font: inherit; color: inherit; }
 
 .ic-cat { width: 50px; height: 50px; border-radius: 17px; box-shadow: var(--shadow-card); }
 .ic-cat .glyph { width: 24px; height: 24px; }
-.cat.active .ic-cat { box-shadow: inset 0 0 0 2px var(--accent), 0 6px 14px rgba(240, 127, 92, 0.18); }
+.cat.active .ic-cat { box-shadow: inset 0 0 0 2px var(--accent); }
 .ic-xl { width: 60px; height: 60px; border-radius: 20px; margin: 0 auto 12px; }
 .ic-xl .glyph { width: 28px; height: 28px; }
 .ic-sm { width: 34px; height: 34px; border-radius: 11px; }
@@ -910,9 +906,9 @@ input, textarea, select { font: inherit; color: inherit; }
 .week-track { position: relative; width: 100%; max-width: 30px; height: 92px; border-radius: 10px; background: var(--surface-2); overflow: hidden; }
 .week-bar {
   position: absolute; left: 0; right: 0; bottom: 0; border-radius: 10px;
-  background: linear-gradient(180deg, #ffc0a4, #ff9a78); transform-origin: bottom; animation: week-grow 0.7s var(--ease) both;
+  background: var(--accent); transform-origin: bottom; animation: week-grow 0.7s var(--ease) both;
 }
-.week-bar.over { background: linear-gradient(180deg, #f6a1b5, var(--brick)); }
+.week-bar.over { background: var(--brick); }
 .week-limit { position: absolute; left: 3px; right: 3px; height: 0; border-top: 2px dashed var(--ink-3); opacity: 0.55; }
 .week-day { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: capitalize; }
 .week-col.today .week-day { color: var(--accent-strong); font-weight: 800; }
@@ -962,8 +958,8 @@ input, textarea, select { font: inherit; color: inherit; }
   flex: none; width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center;
   font-size: 16px; font-weight: 800; color: #fff;
 }
-.debt-avatar.in { background: linear-gradient(145deg, #ffc0a4, #f08a68); }
-.debt-avatar.out { background: linear-gradient(145deg, #f7a9b8, #d6536b); }
+.debt-avatar.in { background: var(--accent); }
+.debt-avatar.out { background: var(--brick); }
 .debt-row.overdue .debt-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--brick); }
 .debt-amount { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .debt-progress { display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: var(--surface-2); overflow: hidden; max-width: 160px; }
@@ -1083,26 +1079,10 @@ input, textarea, select { font: inherit; color: inherit; }
 .week-ring .ring-fg { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; animation: ring-in 0.8s var(--ease) both; }
 .week-ring.over .ring-fg { stroke: var(--brick); }
 .week-ring.today .ring-bg { stroke: var(--accent-soft); }
-.week-ring.today svg { filter: drop-shadow(0 3px 8px rgba(240, 127, 92, 0.35)); }
 .week-ring.off svg { opacity: 0.4; }
 .week-ring .ring-dot { position: absolute; top: 2px; right: calc(50% - 19px); width: 8px; height: 8px; border-radius: 50%; background: var(--brick); box-shadow: 0 0 0 2px var(--surface); }
 .week-ring .week-day { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: capitalize; }
 .week-ring.today .week-day { color: var(--accent-strong); font-weight: 800; }
 @keyframes ring-in { from { stroke-dasharray: 0 100; } }
 
-/* Тёмная тема: карточки под баннером не плоские — лёгкий свет сверху и тонкая кромка, как у стекла. */
-[data-theme='dark'] .card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%), var(--surface);
-  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.035);
-}
-[data-theme='dark'] .today-plan {
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgba(255, 150, 110, 0.12) 0%, rgba(255, 150, 110, 0) 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%), var(--surface);
-}
-[data-theme='dark'] .week-card {
-  background:
-    radial-gradient(120% 80% at 0% 0%, rgba(255, 196, 120, 0.09) 0%, rgba(255, 196, 120, 0) 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%), var(--surface);
-}
 .plan-rest { background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 0 0 var(--r-lg) var(--r-lg); margin-bottom: -6px; }
