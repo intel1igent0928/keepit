@@ -108,6 +108,24 @@ def test_old_webhook_error_and_healthy_webhook_are_quiet(api):
     assert to_admin(fake) == []
 
 
+def test_fixed_webhook_error_is_quiet(api):
+    """Ошибка 401 была, но после неё Telegram уже достучался с верным секретом — значит, починили."""
+    client, fake = api
+    fake.webhook_info = {"url": "https://bot.example/webhook", "pending_update_count": 0,
+                         "last_error_date": int(main.datetime.now(main.timezone.utc).timestamp()) - 600,
+                         "last_error_message": "Wrong response from the webhook: 401 Unauthorized"}
+    # Чужой запрос без секрета успехом не считается
+    client.post("/webhook", json={}, headers={"X-Telegram-Bot-Api-Secret-Token": "wrong"})
+    client.get("/api/cron", headers=CRON)
+    assert len(to_admin(fake)) == 1
+    # Сообщение от Telegram с верным секретом — ошибка старая, больше не тревожим
+    main.store.data.pop("alert:вебхук")  # снять паузу между тревогами, чтобы проверка была честной
+    client.post("/webhook", json={}, headers={"X-Telegram-Bot-Api-Secret-Token": "hook-secret"})
+    fake.sent.clear()
+    client.get("/api/cron/evening", headers=CRON)
+    assert to_admin(fake) == []
+
+
 def test_missing_webhook_reported(api):
     client, fake = api
     fake.webhook_info = {"url": ""}

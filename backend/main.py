@@ -162,6 +162,7 @@ def ask_token(key: str) -> str:
 
 # ── Сбои — сразу админу ───────────────────────────────────────────────────────
 ALERT_COOLDOWN = timedelta(hours=3)
+WEBHOOK_OK_KEY = "webhook:ok"
 
 
 async def alert_admin(kind: str, text: str) -> None:
@@ -191,8 +192,11 @@ async def check_webhook() -> None:
     if not info.get("url"):
         await alert_admin("вебхук", "Вебхук не установлен — бот не получает сообщения. Нужно снова вызвать setWebhook.")
         return
+    # Telegram помнит последнюю ошибку и после того, как всё починили. Если после неё сообщения
+    # уже доходили (/webhook принял запрос с верным секретом) — это старая ошибка, не тревожим.
     error_at = info.get("last_error_date") or 0
-    if error_at and datetime.now(timezone.utc).timestamp() - error_at < 6 * 3600:
+    last_ok = (await store.get_json(WEBHOOK_OK_KEY) or {}).get("at", 0)
+    if error_at and error_at > last_ok and datetime.now(timezone.utc).timestamp() - error_at < 6 * 3600:
         await alert_admin(
             "вебхук",
             f"Telegram не может доставить сообщения боту: {info.get('last_error_message', '?')}\n"
@@ -714,6 +718,7 @@ async def handle_callback(cb: dict) -> None:
 async def webhook(request: Request, x_telegram_bot_api_secret_token: Annotated[str, Header()] = ""):
     if not settings.webhook_secret or x_telegram_bot_api_secret_token != settings.webhook_secret:
         raise HTTPException(status_code=401, detail="webhook secret")
+    await mark_webhook_ok()
     try:
         update = await request.json()
     except ValueError:
@@ -757,6 +762,17 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: Annotated[s
     except Exception as exc:  # noqa: BLE001
         await webhook_failed(exc)
     return {"ok": True}
+
+
+async def mark_webhook_ok() -> None:
+    """Запомнить, что Telegram достучался до вебхука. Не чаще раза в минуту — лишние записи в KV ни к чему."""
+    try:
+        now = int(datetime.now(timezone.utc).timestamp())
+        last = (await store.get_json(WEBHOOK_OK_KEY) or {}).get("at", 0)
+        if now - last >= 60:
+            await store.set_json(WEBHOOK_OK_KEY, {"at": now})
+    except Exception:  # noqa: BLE001 — отметка не важнее ответа пользователю
+        pass
 
 
 async def webhook_failed(exc: Exception) -> None:
