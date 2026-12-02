@@ -1000,3 +1000,21 @@ input, textarea, select { font: inherit; color: inherit; }
   font-size: 12.5px; font-weight: 700; white-space: nowrap;
 }
 .event-days.soon { background: var(--accent-soft); color: var(--accent-strong); }
+
+/* ══ Настройки: «Сбросить всё» ═════════════════════════════════════ */
+.reset-btn {
+  min-height: 50px; background: var(--brick-soft); color: var(--brick); font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brick) 25%, transparent);
+}
+.reset-btn:active { transform: scale(0.98); }
+.reset-warn {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px;
+  background: var(--brick-soft); color: var(--ink); font-size: 14px; line-height: 1.45;
+}
+.reset-warn .glyph { flex: none; width: 20px; height: 20px; color: var(--brick); margin-top: 1px; }
+.reset-list { margin-top: 12px; }
+.sheet-actions.stack { flex-direction: column; }
+.sheet-actions.stack .btn { flex: none; width: 100%; }
+.reset-btn + .field-hint {
+  margin-bottom: 20px;
+}

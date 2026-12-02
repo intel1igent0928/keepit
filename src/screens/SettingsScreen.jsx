@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { useActions, useStore } from '../store/hooks.js';
 import { CURRENCIES } from '../domain/money.js';
-import { createInitialState } from '../domain/state.js';
 import { exportBackup, parseBackup } from '../domain/report.js';
 import { todayISO } from '../domain/dates.js';
 import { LANGS } from '../i18n/index.js';
@@ -14,6 +13,7 @@ import { saveFile } from '../ui/download.js';
 import { SubHeader } from './MoreScreen.jsx';
 import { NOTIFY_KINDS, notifySettings } from '../notify/reminders.js';
 import { Glyph, IconTile } from '../ui/glyphs.jsx';
+import { ResetSheet } from '../ui/ResetSheet.jsx';
 
 /**
  * 5.7 Настройки: язык, тема, валюта (без удаления данных!), резервная копия, сброс, отзыв.
@@ -30,6 +30,7 @@ export function SettingsScreen({ onBack }) {
   const setNotify = (patch) => actions.updateSettings({ notify: { ...notify, ...patch } });
   const [feedback, setFeedback] = useState('');
   const [sending, setSending] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
 
   // Баг #17: раньше смена валюты стирала все данные. Теперь меняется только значок.
   const changeCurrency = async (code) => {
@@ -59,10 +60,6 @@ export function SettingsScreen({ onBack }) {
     }
   };
 
-  const reset = async () => {
-    if (!(await confirmDialog(t('settings.resetConfirm')))) return;
-    actions.replaceState(createInitialState({ lang }));
-  };
 
   const send = guard(async () => {
     const text = feedback.trim();
@@ -140,10 +137,6 @@ export function SettingsScreen({ onBack }) {
           <IconTile icon="folder" />
           <span className="tx-main"><span className="tx-title">{t('settings.restore')}</span><span className="tx-sub">{t('settings.restoreHint')}</span></span>
         </button>
-        <button type="button" className="tx-row" onClick={reset}>
-          <IconTile icon="refresh" />
-          <span className="tx-main"><span className="tx-title neg">{t('settings.reset')}</span><span className="tx-sub">{t('settings.resetHint')}</span></span>
-        </button>
       </div>
       <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={(e) => restore(e.target.files?.[0])} />
 
@@ -161,6 +154,13 @@ export function SettingsScreen({ onBack }) {
         {sending ? t('common.loading') : <><Glyph name="send" /> {t('settings.feedbackSend')}</>}
       </button>
       {!BACKEND_URL && <div className="field-hint">{t('settings.feedbackOff')}</div>}
+
+      <div className="h2">{t('reset.section')}</div>
+      <button type="button" className="btn reset-btn block" onClick={() => setResetOpen(true)}>
+        <Glyph name="trash" /> {t('reset.button')}
+      </button>
+      <div className="field-hint">{t('reset.hint')}</div>
+      {resetOpen && <ResetSheet onClose={() => setResetOpen(false)} />}
 
       <p className="hint center">KeepIt 3.0 · {t('settings.localData')}</p>
     </>

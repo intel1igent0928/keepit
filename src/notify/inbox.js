@@ -64,3 +64,15 @@ export function syncInbox(store, actions) {
   });
   return running;
 }
+
+/**
+ * После «Сбросить всё»: бот забывает расписание (не напомнит об удалённом платеже),
+ * а необработанные траты из чата выбрасываем — иначе они вернулись бы после новой настройки.
+ */
+export async function forgetBotData() {
+  if (!BACKEND_URL || !inTelegram()) return;
+  await apiPost('/api/reminders', { enabled: false, items: [] });
+  const res = await apiPost('/api/inbox', {});
+  const ids = res.ok ? (res.data.items || []).map((i) => i.id) : [];
+  if (ids.length) await apiPost('/api/inbox/ack', { ids });
+}
