@@ -5,6 +5,7 @@ import { AmountSheet } from './AmountSheet.jsx';
 import { Sheet } from './Sheet.jsx';
 import { useT } from './hooks.js';
 import { Glyph } from './glyphs.jsx';
+import { dateLocale } from './txView.js';
 
 /**
  * Поле «Сумма»: показывает введённое или подсказку, тап — окно с клавиатурой (3.1).
@@ -100,6 +101,42 @@ export function Choice({ options, value, onChange, wrap = true }) {
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** «15 марта 2027» — дата целиком, для полей ввода. */
+export function longDate(iso, lang) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Intl.DateTimeFormat(dateLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
+}
+
+/**
+ * Поле даты в стиле остальных полей. Настоящий <input type="date"> лежит прозрачным поверх:
+ * тап открывает системный календарь, а мы показываем «Выбрать дату» или «15 марта 2027».
+ * Голое поле даты на iPhone в Telegram без значения сжимается и съезжает, подсказку не показывает.
+ */
+export function DateInput({ value, onChange, min, max, placeholder, clearable = true, className = '' }) {
+  const lang = useStore((s) => s.settings.lang);
+  const t = useT();
+  const text = value ? longDate(value, lang) : placeholder || t('common.pickDate');
+  return (
+    <div className={`date-input${value ? ' filled' : ''}${className ? ` ${className}` : ''}`}>
+      <Glyph name="calendar" />
+      <span className="date-input-text">{text}</span>
+      <input
+        type="date"
+        min={min}
+        max={max}
+        value={value || ''}
+        aria-label={text}
+        onChange={(e) => onChange(e.target.value || null)}
+      />
+      {clearable && value && (
+        <button type="button" className="date-input-clear" aria-label={t('common.clear')} onClick={() => onChange(null)}>
+          <Glyph name="close" />
+        </button>
+      )}
     </div>
   );
 }

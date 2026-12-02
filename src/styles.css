@@ -737,16 +737,19 @@ input, textarea, select { font: inherit; color: inherit; }
 .band-full .band-pattern.rosette { width: 620px; height: 620px; right: -290px; top: -190px; }
 .welcome-logo { animation: welcome-in 0.9s var(--ease) both; }
 .logo-mark { filter: drop-shadow(0 10px 20px rgba(240, 127, 92, 0.3)); }
-.welcome-title { margin-top: 28px; font-family: var(--font-serif); font-size: 34px; font-weight: 600; line-height: 1.15; color: var(--band-ink); animation: welcome-in 0.9s 0.08s var(--ease) both; }
-.welcome-text { margin-top: 12px; font-size: 16px; line-height: 1.55; color: var(--band-ink-2); max-width: 30em; animation: welcome-in 0.9s 0.16s var(--ease) both; }
-.welcome-points { display: grid; gap: 10px; margin: 26px 0 8px; animation: welcome-in 0.9s 0.24s var(--ease) both; }
-.welcome-point { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); font-size: 14px; font-weight: 600; }
-.welcome-point i { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--btn-grad); color: var(--accent-on); font-style: normal; }
-.welcome-point i svg { width: 19px; height: 19px; }
-.welcome-settings { margin-top: auto; padding-top: 22px; display: grid; gap: 10px; animation: welcome-in 0.9s 0.32s var(--ease) both; }
-.welcome-settings .chips { margin-top: 0; }
-.welcome-settings .chip { background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--glass-line); color: var(--band-ink); min-height: 36px; padding: 0 12px; font-size: 13px; }
-.welcome-settings .chip.active { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent), 0 4px 12px rgba(240, 127, 92, 0.18); color: var(--accent-strong); }
+/* Стартовый экран: спокойный заголовок тем же шрифтом, что и всё приложение; главное — выбор языка и валюты. */
+.welcome-title { margin-top: 22px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--band-ink); animation: welcome-in 0.9s 0.08s var(--ease) both; }
+.welcome-text { margin-top: 8px; font-size: 15px; line-height: 1.5; color: var(--band-ink-2); max-width: 30em; animation: welcome-in 0.9s 0.16s var(--ease) both; }
+.welcome-points { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; animation: welcome-in 0.9s 0.24s var(--ease) both; }
+.welcome-point { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; color: var(--band-ink); }
+.welcome-point i { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--glass-line); color: var(--accent-strong); font-style: normal; }
+.welcome-point i svg { width: 17px; height: 17px; }
+.welcome-settings { margin-top: auto; padding-top: 24px; display: grid; gap: 8px; animation: welcome-in 0.9s 0.32s var(--ease) both; }
+.welcome-label { font-size: 13px; font-weight: 700; color: var(--band-ink-2); margin-top: 6px; }
+.welcome-label:first-child { margin-top: 0; }
+.welcome-settings .chips { margin-top: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.welcome-settings .chip { justify-content: center; min-height: 48px; padding: 0 8px; border-radius: 14px; font-size: 15px; font-weight: 700; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 2px 6px rgba(80, 40, 20, 0.06); }
+.welcome-settings .chip.active { background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow); }
 .welcome-cta { margin-top: 18px; width: 100%; min-height: 56px; border-radius: 18px; font-size: 16px; font-weight: 800; background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow); transition: transform 0.2s var(--ease); }
 .welcome-cta:active { transform: scale(0.98); }
 @keyframes welcome-in { from { opacity: 0; transform: translateY(14px); } }
@@ -1018,3 +1021,88 @@ input, textarea, select { font: inherit; color: inherit; }
 .reset-btn + .field-hint {
   margin-bottom: 20px;
 }
+
+/* Поле даты: выглядит как остальные поля, системный календарь открывается тапом по всему полю. */
+.date-input {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px;
+  min-height: 50px; padding: 0 16px; border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink-3); font-size: 15px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.date-input.filled { color: var(--ink); font-weight: 600; }
+.date-input > .glyph { width: 18px; height: 18px; color: var(--accent-strong); }
+.date-input-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.date-input input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+  opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; color: transparent;
+}
+.date-input input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.date-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.date-input-clear {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; margin-right: -6px;
+  border-radius: 50%; background: var(--surface-3); color: var(--ink-2);
+}
+.date-input-clear .glyph { width: 14px; height: 14px; }
+
+/* iPhone приближает экран, если у поля ввода шрифт меньше 16px. Только на iOS ставим 16px — и зум не срабатывает. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+/* ══ План на сегодня: обед, транспорт… и «на остальное» ═══════════════ */
+.today-plan { margin-top: 14px; padding: 16px 16px 6px; }
+.plan-row { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 0 14px; }
+.plan-row + .plan-row { border-top: 1px solid var(--line); }
+.plan-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; }
+.plan-row .tx-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-row.over .tx-sub { color: var(--brick); }
+.plan-btn {
+  flex: none; min-height: 38px; padding: 0 16px; border-radius: 99px; font-size: 14px; font-weight: 800;
+  background: var(--btn-grad); color: var(--accent-on); box-shadow: var(--btn-shadow);
+  transition: transform 0.2s var(--ease);
+}
+.plan-btn:active { transform: scale(0.96); }
+.plan-check { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); }
+.plan-check .glyph { width: 18px; height: 18px; stroke-width: 2.6; }
+.plan-track { position: absolute; left: 52px; right: 0; bottom: 4px; height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.plan-track i { display: block; height: 100%; border-radius: inherit; background: var(--btn-grad); transition: width 0.5s var(--ease); }
+.plan-row.over .plan-track i { background: var(--brick); }
+.plan-rest {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px -16px 0; padding: 14px 16px;
+  border-top: 1px dashed var(--line); font-size: 14px; font-weight: 600; color: var(--ink-2);
+}
+.plan-rest b { font-size: 17px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.plan-rest.neg b { color: var(--brick); }
+
+/* ══ Неделя — колечки вместо высоких столбиков ═══════════════ */
+.week-card { padding: 16px 16px 14px; }
+.week-rings { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; }
+.week-ring { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.week-ring svg { width: 100%; max-width: 38px; aspect-ratio: 1; transform: rotate(-90deg); overflow: visible; }
+.week-ring .ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 4; }
+.week-ring .ring-fg { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; animation: ring-in 0.8s var(--ease) both; }
+.week-ring.over .ring-fg { stroke: var(--brick); }
+.week-ring.today .ring-bg { stroke: var(--accent-soft); }
+.week-ring.today svg { filter: drop-shadow(0 3px 8px rgba(240, 127, 92, 0.35)); }
+.week-ring.off svg { opacity: 0.4; }
+.week-ring .ring-dot { position: absolute; top: 2px; right: calc(50% - 19px); width: 8px; height: 8px; border-radius: 50%; background: var(--brick); box-shadow: 0 0 0 2px var(--surface); }
+.week-ring .week-day { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: capitalize; }
+.week-ring.today .week-day { color: var(--accent-strong); font-weight: 800; }
+@keyframes ring-in { from { stroke-dasharray: 0 100; } }
+
+/* Тёмная тема: карточки под баннером не плоские — лёгкий свет сверху и тонкая кромка, как у стекла. */
+[data-theme='dark'] .card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%), var(--surface);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+}
+[data-theme='dark'] .today-plan {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 150, 110, 0.12) 0%, rgba(255, 150, 110, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%), var(--surface);
+}
+[data-theme='dark'] .week-card {
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgba(255, 196, 120, 0.09) 0%, rgba(255, 196, 120, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%), var(--surface);
+}
+.plan-rest { background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 0 0 var(--r-lg) var(--r-lg); margin-bottom: -6px; }

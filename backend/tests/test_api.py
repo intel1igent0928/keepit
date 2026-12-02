@@ -163,11 +163,20 @@ def test_webhook_requires_secret(api):
 
 def test_start_sends_welcome_with_app_button(api):
     client, fake = api
-    update = {"message": {"chat": {"id": 7}, "from": {"language_code": "uz"}, "text": "/start"}}
+    update = {"message": {"chat": {"id": 7}, "from": {"language_code": "uz", "first_name": "Ali<b>"}, "text": "/start"}}
     res = client.post("/webhook", json=update, headers={"X-Telegram-Bot-Api-Secret-Token": "hook-secret"})
     assert res.status_code == 200
-    assert "Salom" in fake.sent[0]["text"]
-    assert fake.sent[0]["reply_markup"]["inline_keyboard"][0][0]["text"] == "KeepIt ni ochish"
+    assert "Salom, Ali&lt;b&gt;!" in fake.sent[0]["text"]  # имя экранировано
+    assert "{name}" not in fake.sent[0]["text"]
+    button = fake.sent[0]["reply_markup"]["inline_keyboard"][0][0]
+    assert button["text"] == "🚀 KeepIt ni ochish" and "web_app" in button
+
+
+def test_start_without_name(api):
+    client, fake = api
+    update = {"message": {"chat": {"id": 7}, "from": {"language_code": "ru"}, "text": "/start"}}
+    client.post("/webhook", json=update, headers={"X-Telegram-Bot-Api-Secret-Token": "hook-secret"})
+    assert "<b>Привет!</b>" in fake.sent[0]["text"]
 
 
 def test_admin_reply_goes_to_user_escaped(api):

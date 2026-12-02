@@ -3,7 +3,7 @@ import { useActions, useStore } from '../store/hooks.js';
 import { getSummary } from '../domain/budget.js';
 import { upcomingEvents } from '../domain/events.js';
 import { addDays, diffDays, todayISO } from '../domain/dates.js';
-import { formatMoney } from '../domain/money.js';
+import { formatMoney, formatShort } from '../domain/money.js';
 import { haptic } from '../telegram/tg.js';
 import { AmountSheet } from '../ui/AmountSheet.jsx';
 import { ActionSheet } from '../ui/ActionSheet.jsx';
@@ -57,6 +57,7 @@ export function HomeScreen() {
         </button>
       </div>
 
+      <TodayPlan sum={sum} />
       <AllowanceExpired period={sum.period} />
       <ToConfirm items={sum.pending} leftover={sum.leftover} />
 
@@ -129,8 +130,85 @@ function TodayBand({ sum, dateText, onExplain }) {
 }
 
 /**
- * «Неделя»: столбик трат из лимита на каждый из 7 дней и чёрточка — лимит того дня.
- * В шапке — серия «N дней в лимите» и рекорд.
+ * «План на сегодня»: обед, транспорт и другие ежедневные траты — сколько заложено, сколько уже ушло,
+ * «Записать» в одно касание (тап по строке — другая сумма). Внизу — сколько остаётся на всё остальное:
+ * это та же сумма, что крупно в баннере, — так видно, что обед и транспорт в неё не входят.
+ */
+function TodayPlan({ sum }) {
+  const state = useStore((s) => s);
+  const actions = useActions();
+  const toast = useToast();
+  const t = useT();
+  const guard = useGuard(800);
+  const { lang, currency } = state.settings;
+  const [edit, setEdit] = useState(null);
+  const rows = sum.dailyRows.filter((r) => r.today);
+  if (!rows.length) return null;
+  const money = (v) => formatMoney(v, currency, lang);
+  const num = (v) => money(v).slice(0, -(currency.length + 1)); // «60 000» — пара чисел без валюты, чтобы строка влезала
+  const nameOf = (r) => r.name || categoryName(findCategory(state, r.categoryId), lang);
+  const record = (row, amount) => {
+    const res = actions.addTransaction({ type: 'expense', amount, accountId: 'wallet', categoryId: row.categoryId, note: row.name || '' });
+    if (!res.ok) return toast.error(res.error);
+    haptic('success');
+    return toast.show({
+      text: `${nameOf(row)} −${money(amount)}`,
+      action: { label: t('common.undo'), onClick: () => actions.deleteTransaction(res.tx.id) },
+    });
+  };
+  return (
+    <section className="card today-plan">
+      <div className="card-head">
+        <span className="card-title">{t('home.todayPlan')}</span>
+      </div>
+      {rows.map((r) => {
+        const over = r.spentToday > r.amount;
+        const done = r.todayLeft === 0;
+        const share = r.amount > 0 ? Math.min(1, r.spentToday / r.amount) : 0;
+        let sub = t('home.planFull', { amount: money(r.amount) });
+        if (over) sub = t('home.planOver', { spent: num(r.spentToday), total: num(r.amount) });
+        else if (done) sub = t('home.planDone', { spent: money(r.spentToday) });
+        else if (r.spentToday > 0) sub = t('home.planLeft', { left: num(r.todayLeft), total: num(r.amount) });
+        return (
+          <div key={r.id} className={`plan-row${done ? ' done' : ''}${over ? ' over' : ''}`}>
+            <button type="button" className="plan-main" onClick={() => setEdit(r)}>
+              <IconTile icon={categoryIcon(findCategory(state, r.categoryId)) || r.icon} />
+              <span className="tx-main">
+                <span className="tx-title">{nameOf(r)}</span>
+                <span className="tx-sub">{sub}</span>
+              </span>
+            </button>
+            {done ? (
+              <span className="plan-check" aria-label={t('home.planDoneShort')}><Glyph name="check" /></span>
+            ) : (
+              <button type="button" className="plan-btn" onClick={guard(() => record(r, r.todayLeft))}>
+                {r.spentToday > 0 ? money(r.todayLeft) : t('home.planRecord')}
+              </button>
+            )}
+            <span className="plan-track"><i style={{ width: `${share * 100}%` }} /></span>
+          </div>
+        );
+      })}
+      <div className={`plan-rest${sum.leftToday < 0 ? ' neg' : ''}`}>
+        <span>{t('home.planRest')}</span>
+        <b>{sum.leftToday < 0 ? '−' : ''}{money(Math.abs(sum.leftToday))}</b>
+      </div>
+      {edit && (
+        <AmountSheet
+          title={nameOf(edit)}
+          initial={edit.todayLeft || edit.amount}
+          confirmText={t('common.save')}
+          onConfirm={(amount) => { record(edit, amount); setEdit(null); }}
+          onClose={() => setEdit(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * «Неделя» — компактно: 7 колечек, каждое заполняется тратами дня из лимита (перерасход — кирпичным).
+ * В шапке — серия «N дней в лимите». Пока трат за неделю нет — одна строка-подсказка, а не пустой график.
  */
 function WeekCard({ today }) {
   const state = useStore((s) => s);
@@ -139,13 +217,16 @@ function WeekCard({ today }) {
   const week = useMemo(() => weekSpending(state, today), [state, today]);
   const streak = useMemo(() => limitStreak(state, today), [state, today]);
   if (!week.some((d) => d.active)) return null;
-  const max = Math.max(1, ...week.map((d) => Math.max(d.spent, d.limit)));
   const weekday = new Intl.DateTimeFormat(dateLocale(lang), { weekday: 'short' });
   const label = (iso) => {
     const [y, m, d] = iso.split('-').map(Number);
-    return weekday.format(new Date(y, m - 1, d)).replace('.', '');
+    return weekday.format(new Date(y, m - 1, d)).replace('.', '').slice(0, 2);
   };
   const total = week.reduce((s, d) => s + d.spent, 0);
+  const activeDays = week.filter((d) => d.active && d.date <= today);
+  const avg = activeDays.length ? Math.round(total / activeDays.length) : 0;
+  const R = 15;
+  const C = 2 * Math.PI * R;
   return (
     <section className="card week-card">
       <div className="card-head">
@@ -155,20 +236,31 @@ function WeekCard({ today }) {
           {streak.current > 0 ? t('home.streak', { n: streak.current }) : t('home.streakStart')}
         </span>
       </div>
-      <div className="week-bars" role="img" aria-label={t('home.week')}>
-        {week.map((d) => (
-          <div key={d.date} className={`week-col${d.date === today ? ' today' : ''}${d.active ? '' : ' off'}`}>
-            <div className="week-track">
-              {d.active && <span className={`week-bar${d.over ? ' over' : ''}`} style={{ height: `${Math.max(4, (d.spent / max) * 100)}%` }} />}
-              {d.active && d.limit > 0 && <span className="week-limit" style={{ bottom: `${(d.limit / max) * 100}%` }} />}
+      <div className="week-rings" role="img" aria-label={t('home.weekTotal', { amount: formatMoney(total, currency, lang) })}>
+        {week.map((d) => {
+          const share = !d.active ? 0 : d.limit > 0 ? Math.min(1, d.spent / d.limit) : d.spent > 0 ? 1 : 0;
+          const cls = `week-ring${d.date === today ? ' today' : ''}${!d.active || d.date > today ? ' off' : ''}${d.over ? ' over' : ''}`;
+          return (
+            <div key={d.date} className={cls}>
+              <svg viewBox="0 0 36 36" aria-hidden="true">
+                <circle className="ring-bg" cx="18" cy="18" r={R} />
+                {share > 0 && <circle className="ring-fg" cx="18" cy="18" r={R} strokeDasharray={`${share * C} ${C}`} />}
+              </svg>
+              {d.over && <i className="ring-dot" />}
+              <span className="week-day">{label(d.date)}</span>
             </div>
-            <span className="week-day">{label(d.date)}</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="card-foot">
-        <span>{t('home.weekTotal', { amount: formatMoney(total, currency, lang) })}</span>
-        {streak.best > streak.current && <span>{t('home.record', { n: streak.best })}</span>}
+        {total > 0 ? (
+          <>
+            <span>{t('home.weekTotal', { amount: formatMoney(total, currency, lang) })}</span>
+            <span>{t('home.weekAvg', { amount: formatShort(avg, currency, lang) })}</span>
+          </>
+        ) : (
+          <span>{t('home.weekEmpty')}</span>
+        )}
       </div>
     </section>
   );

@@ -410,19 +410,35 @@ async def ack_inbox(body: AckIn, user: User):
 
 # ── Вебхук бота ────────────────────────────────────────────────────────────────
 WELCOME = {
-    "ru": ("👋 <b>Привет! Это KeepIt</b> — бюджет в Telegram.\n\n"
-           "Скажу, сколько можно тратить каждый день, напомню о зарплате, платежах и долгах.\n\n"
-           "Траты можно писать прямо сюда: <code>обед 35000</code>.\n\n"
-           "Нажми кнопку ниже, чтобы начать.", "Открыть KeepIt"),
-    "uz": ("👋 <b>Salom! Bu KeepIt</b> — Telegramdagi budjet.\n\n"
-           "Har kuni qancha sarflash mumkinligini aytaman, maosh, to'lovlar va qarzlarni eslataman.\n\n"
-           "Xarajatlarni shu yerga yozish mumkin: <code>tushlik 35000</code>.\n\n"
-           "Boshlash uchun pastdagi tugmani bosing.", "KeepIt ni ochish"),
-    "en": ("👋 <b>Hi! This is KeepIt</b> — a budget in Telegram.\n\n"
-           "I'll tell you how much you can spend each day and remind you about salary, bills and debts.\n\n"
-           "You can write expenses right here: <code>lunch 35000</code>.\n\n"
-           "Tap the button below to start.", "Open KeepIt"),
+    "ru": ("👋 <b>Привет{name}!</b>\n"
+           "Я — <b>KeepIt</b>, твой бюджет прямо в Telegram.\n\n"
+           "💸 Покажу, сколько можно потратить <b>сегодня</b>\n"
+           "🔔 Напомню о зарплате, платежах и долгах\n"
+           "🌙 Вечером пришлю итоги дня\n\n"
+           "✍️ Траты можно писать прямо сюда:\n<code>обед 35 тыс</code> · <code>такси 20к</code>\n\n"
+           "Жми кнопку — настройка займёт минуту 👇", "🚀 Открыть KeepIt"),
+    "uz": ("👋 <b>Salom{name}!</b>\n"
+           "Men — <b>KeepIt</b>, Telegramdagi budjetingiz.\n\n"
+           "💸 <b>Bugun</b> qancha sarflash mumkinligini ko'rsataman\n"
+           "🔔 Maosh, to'lovlar va qarzlarni eslataman\n"
+           "🌙 Kechqurun kun yakunini yuboraman\n\n"
+           "✍️ Xarajatlarni shu yerga yozing:\n<code>tushlik 35 ming</code> · <code>taksi 20k</code>\n\n"
+           "Tugmani bosing — sozlash bir daqiqa oladi 👇", "🚀 KeepIt ni ochish"),
+    "en": ("👋 <b>Hi{name}!</b>\n"
+           "I'm <b>KeepIt</b>, your budget right inside Telegram.\n\n"
+           "💸 I'll show how much you can spend <b>today</b>\n"
+           "🔔 Remind you about salary, bills and debts\n"
+           "🌙 Send a summary of the day every evening\n\n"
+           "✍️ Write expenses right here:\n<code>lunch 35k</code> · <code>taxi 20k</code>\n\n"
+           "Tap the button — setup takes a minute 👇", "🚀 Open KeepIt"),
 }
+
+
+def welcome_text(lang: str, first_name: str | None) -> tuple[str, str]:
+    """Приветствие на /start: по имени, если Telegram его прислал (имя экранируем — это чужой текст)."""
+    body, button = WELCOME[lang]
+    name = (first_name or "").strip()[:32]
+    return body.replace("{name}", f", {esc(name)}" if name else ""), button
 
 FEEDBACK_ID = re.compile(r"\(ID: (\d+)\)")
 
@@ -552,7 +568,7 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: Annotated[s
 
     try:
         if text.startswith("/start"):
-            body, button = WELCOME[pick_lang(sender.get("language_code"))]
+            body, button = welcome_text(pick_lang(sender.get("language_code")), sender.get("first_name"))
             await telegram.send_message(chat_id, body, open_app_button(button))
         elif chat.get("type") == "private" and sender.get("id"):
             # Траты текстом — только в личке с ботом и только от самого пользователя.

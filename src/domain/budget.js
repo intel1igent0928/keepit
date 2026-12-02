@@ -59,7 +59,7 @@ export function getSummary(state, todayIso) {
     const todayLeft = todayEligible ? Math.max(0, b.amount - spentToday) : 0;
     const reserve = b.amount * futureDays + todayLeft;
     dailyReserve += reserve;
-    return { ...b, spentToday, todayLeft, futureDays, reserve };
+    return { ...b, today: todayEligible, spentToday, todayLeft, futureDays, reserve };
   });
 
   // Траты «сверх плана» за сегодня — то, что уменьшает лимит на сегодня.

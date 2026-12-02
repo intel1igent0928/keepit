@@ -4,7 +4,7 @@ import { categoriesFor } from '../domain/categories.js';
 import { categoryName } from '../i18n/index.js';
 import { uid } from '../domain/ids.js';
 import { Sheet } from './Sheet.jsx';
-import { AmountField, Choice, DayField } from './fields.jsx';
+import { AmountField, Choice, DateInput, DayField } from './fields.jsx';
 import { useGuard, useMainButton, useT } from './hooks.js';
 import { Glyph, categoryIcon } from './glyphs.jsx';
 
@@ -91,7 +91,7 @@ function FormField({ field: f, value, onChange }) {
             {f.label}
             {f.optional && <span className="field-opt"> · {t('onb.optional')}</span>}
           </div>
-          <input className="note-input" type="date" min={f.min} max={f.max} value={value || ''} onChange={(e) => onChange(e.target.value || null)} />
+          <DateInput min={f.min} max={f.max} value={value} onChange={onChange} clearable={Boolean(f.optional)} />
           {f.hint && <div className="field-hint">{f.hint}</div>}
         </div>
       );

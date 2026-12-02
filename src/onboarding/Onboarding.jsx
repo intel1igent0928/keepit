@@ -12,7 +12,7 @@ import { uid } from '../domain/ids.js';
 import { LANGS } from '../i18n/index.js';
 import { haptic } from '../telegram/tg.js';
 import { useToast } from '../ui/Toast.jsx';
-import { AmountField, Choice, DayField } from '../ui/fields.jsx';
+import { AmountField, Choice, DateInput, DayField } from '../ui/fields.jsx';
 import { useBack, useGuard, useMainButton, useT } from '../ui/hooks.js';
 import { dayTitle } from '../ui/txView.js';
 import { Band, LogoMark } from '../ui/Band.jsx';
@@ -213,19 +213,21 @@ function Welcome({ t, lang, currency, onLang, onCurrency, onStart, showCta, ctaT
   ];
   return (
     <Band full className="welcome">
-      <div className="welcome-logo"><LogoMark size={68} /></div>
+      <div className="welcome-logo"><LogoMark size={52} /></div>
       <h1 className="welcome-title">{t('onb.welcome.headline')}</h1>
       <p className="welcome-text">{t('onb.welcome.text')}</p>
-      <div className="welcome-points">
+      <ul className="welcome-points">
         {points.map(({ Icon, text }) => (
-          <div key={text} className="welcome-point glass">
+          <li key={text} className="welcome-point">
             <i><Icon /></i>
             <span>{text}</span>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
       <div className="welcome-settings">
-        <Choice value={lang} onChange={onLang} options={LANGS.map((l) => ({ value: l.code, label: `${l.flag} ${l.label}` }))} />
+        <div className="welcome-label">{t('onb.welcome.lang')}</div>
+        <Choice value={lang} onChange={onLang} options={LANGS.map((l) => ({ value: l.code, label: l.label }))} />
+        <div className="welcome-label">{t('onb.welcome.currency')}</div>
         <Choice value={currency} onChange={onCurrency} options={Object.keys(CURRENCIES).map((c) => ({ value: c, label: c }))} />
         {showCta && (
           <button type="button" className="welcome-cta" onClick={onStart}>
@@ -416,7 +418,7 @@ function SavingsStep({ t, draft, answers, set, today, lang, currency }) {
       <AmountField label={t('onb.sav.goalTarget')} value={goal.target} onChange={(target) => setGoal({ target })} />
       <div className="field">
         <div className="field-label">{t('onb.sav.deadline')} <span className="field-opt">· {t('onb.optional')}</span></div>
-        <input className="note-input" type="date" min={today} value={goal.deadline || ''} onChange={(e) => setGoal({ deadline: e.target.value || null })} />
+        <DateInput min={today} value={goal.deadline} onChange={(deadline) => setGoal({ deadline })} />
       </div>
       {monthly > 0 && <div className="onb-note"><Glyph name="bulb" />{t('goal.monthly', { amount: formatMoney(monthly, currency, lang) })}</div>}
     </section>
