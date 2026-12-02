@@ -15,7 +15,7 @@ import { useGuard, useT } from '../ui/hooks.js';
 import { useNav } from '../ui/nav.js';
 import { dateLocale, dayTitle } from '../ui/txView.js';
 import { Money } from '../ui/anim.jsx';
-import { Band } from '../ui/Band.jsx';
+import { Band, PageDecor } from '../ui/Band.jsx';
 import { IconInfo } from '../ui/icons.jsx';
 import { Glyph, IconTile, categoryIcon } from '../ui/glyphs.jsx';
 import { limitStreak, nearestGoal, topCategories, weekSpending } from '../domain/insights.js';
@@ -43,7 +43,8 @@ export function HomeScreen() {
   const dateText = new Intl.DateTimeFormat(dateLocale(lang), { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date());
 
   return (
-    <>
+    <div className="home-page">
+      <PageDecor />
       <TodayBand sum={sum} dateText={dateText} onExplain={() => setBreakdown(true)} />
 
       <div className="balance-card overlap">
@@ -87,7 +88,7 @@ export function HomeScreen() {
 
       {newTpl && <PlanForm kind="templates" item={null} onClose={() => setNewTpl(false)} />}
       {breakdown && <Breakdown sum={sum} onClose={() => setBreakdown(false)} />}
-    </>
+    </div>
   );
 }
 

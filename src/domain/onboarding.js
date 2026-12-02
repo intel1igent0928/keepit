@@ -26,12 +26,11 @@ export const RECURRING_PRESETS = [
   { key: 'subscriptions', icon: '🎵', categoryId: 'subscriptions' },
 ];
 
-/** Валюта по языку (4.2): узбекский и русский — сумы, английский — доллары. */
-export const defaultCurrency = (lang) => (lang === 'en' ? 'USD' : 'UZS');
 
 const amountOrNull = () => ({ amount: null, day: null });
 
-export function emptyAnswers({ lang = 'ru', currency = defaultCurrency(lang) } = {}) {
+/** Валюта не зависит от языка: по умолчанию сумы, меняется только вручную. */
+export function emptyAnswers({ lang = 'ru', currency = 'UZS' } = {}) {
   return {
     lang,
     currency,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useActions, useStore } from '../store/hooks.js';
 import {
-  ONBOARDING_STEPS, RECURRING_PRESETS, applyOnboarding, defaultCurrency, emptyAnswers, hasScheduledIncome, skipStep, stepIssue,
+  ONBOARDING_STEPS, RECURRING_PRESETS, applyOnboarding, emptyAnswers, hasScheduledIncome, skipStep, stepIssue,
 } from '../domain/onboarding.js';
 import { getSummary } from '../domain/budget.js';
 import { getPeriod } from '../domain/period.js';
@@ -54,14 +54,8 @@ export function Onboarding() {
   const [saved] = useState(loadDraft);
   const [step, setStep] = useState(() => Math.min(saved?.step || 0, ONBOARDING_STEPS.length - 1));
   const [draft, setDraft] = useState(() => (saved?.draft ? { ...emptyAnswers({ lang }), ...saved.draft } : emptyAnswers({ lang })));
-  const [currencyTouched, setCurrencyTouched] = useState(Boolean(saved?.currencyTouched));
-  useEffect(() => saveDraft({ step, draft, currencyTouched }), [step, draft, currencyTouched]);
+  useEffect(() => saveDraft({ step, draft }), [step, draft]);
   const name = ONBOARDING_STEPS[step];
-
-  // Валюта по умолчанию — по языку, пока пользователь не выбрал сам (4.2).
-  useEffect(() => {
-    if (!currencyTouched && currency !== defaultCurrency(lang)) actions.updateSettings({ currency: defaultCurrency(lang) });
-  }, [lang, currency, currencyTouched, actions]);
 
   const answers = useMemo(
     () => ({
@@ -146,10 +140,7 @@ export function Onboarding() {
           lang={lang}
           currency={currency}
           onLang={(code) => actions.updateSettings({ lang: code })}
-          onCurrency={(code) => {
-            setCurrencyTouched(true);
-            actions.updateSettings({ currency: code });
-          }}
+          onCurrency={(code) => actions.updateSettings({ currency: code })}
           onStart={next}
           showCta={!native}
           ctaText={nextText}

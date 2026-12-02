@@ -29,7 +29,7 @@
   --gold: #e9a07e;
 
   --btn-grad: #c65d3c;
-  --btn-shadow: none;
+  --btn-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
   --chrome-header: #ffe3d3;
 
   --band-ink: #3a2a24;
@@ -43,10 +43,11 @@
   --toast-bg: #3a2a24;
   --toast-ink: #fff4ee;
 
-  --r-xl: 24px;
-  --r-lg: 20px;
-  --r-md: 16px;
-  --r-sm: 12px;
+  --r-xl: 16px;
+  --r-lg: 14px;
+  --r-md: 12px;
+  --r-sm: 8px;
+  --r-btn: 10px;
 
   --font-ui: 'Manrope', -apple-system, 'Segoe UI', system-ui, sans-serif;
   --font-serif: var(--font-ui);
@@ -81,7 +82,7 @@
   --gold: #ffb898;
 
   --btn-grad: #f39a78;
-  --btn-shadow: none;
+  --btn-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22);
   --chrome-header: #4a2c2a;
 
   --band-ink: #fbefe9;
@@ -597,61 +598,44 @@ input, textarea, select { font: inherit; color: inherit; }
 /* ══ Витрины: у каждого экрана свой оттенок и свой узор ═════════════ */
 .band {
   --band-bg: #fbe7dc;
-  --glow-1: rgba(255, 255, 255, 0.75);
-  --glow-2: rgba(255, 150, 120, 0.45);
-  --pattern: rgba(255, 255, 255, 0.7);
+  --pattern: rgba(198, 93, 60, 0.2);
   --fill: var(--accent-strong);
   position: relative; overflow: hidden; isolation: isolate;
   margin: calc(-14px - env(safe-area-inset-top)) -18px 0;
   padding: calc(16px + env(safe-area-inset-top)) 20px 64px;
-  border-radius: 0 0 28px 28px;
+  border-radius: 0 0 20px 20px;
   color: var(--band-ink);
   background: var(--band-bg);
 }
 /* Операции — «сумерки»: лаванда → персик */
 .band-ops {
   --band-bg: #efe9f3;
-  --glow-1: rgba(255, 255, 255, 0.7);
-  --glow-2: rgba(190, 160, 240, 0.4);
-  --pattern: rgba(255, 255, 255, 0.75);
+  --pattern: rgba(122, 92, 160, 0.2);
 }
 /* Копилка — «небо»: голубой → сирень */
 .band-savings {
   --band-bg: #e7ebf7;
-  --glow-1: rgba(255, 255, 255, 0.75);
-  --glow-2: rgba(140, 160, 240, 0.38);
-  --pattern: rgba(255, 255, 255, 0.8);
+  --pattern: rgba(80, 100, 190, 0.2);
   --fill: var(--savings);
 }
 /* Ещё — «сливки»: масляно-кремовый */
 .band-more {
   --band-bg: #f9eedf;
-  --glow-1: rgba(255, 255, 255, 0.8);
-  --glow-2: rgba(255, 196, 120, 0.4);
-  --pattern: rgba(201, 138, 44, 0.22);
+  --pattern: rgba(170, 116, 40, 0.28);
 }
-[data-theme='dark'] .band { --band-bg: #2e2224; --glow-1: rgba(255, 170, 140, 0.22); --glow-2: rgba(255, 120, 100, 0.18); --pattern: rgba(255, 190, 160, 0.16); }
-[data-theme='dark'] .band-ops { --band-bg: #2a2430; --glow-1: rgba(200, 170, 255, 0.2); --glow-2: rgba(255, 160, 140, 0.15); --pattern: rgba(220, 200, 255, 0.14); }
-[data-theme='dark'] .band-savings { --band-bg: #232734; --glow-1: rgba(160, 180, 255, 0.2); --glow-2: rgba(200, 170, 255, 0.15); --pattern: rgba(190, 205, 255, 0.15); }
-[data-theme='dark'] .band-more { --band-bg: #2e2620; --glow-1: rgba(255, 210, 150, 0.2); --glow-2: rgba(255, 170, 130, 0.15); --pattern: rgba(255, 215, 160, 0.18); }
+[data-theme='dark'] .band { --band-bg: #2e2224; --pattern: rgba(255, 190, 160, 0.13); }
+[data-theme='dark'] .band-ops { --band-bg: #2a2430; --pattern: rgba(220, 200, 255, 0.14); }
+[data-theme='dark'] .band-savings { --band-bg: #232734; --pattern: rgba(190, 205, 255, 0.15); }
+[data-theme='dark'] .band-more { --band-bg: #2e2620; --pattern: rgba(255, 215, 160, 0.18); }
 
-/* Узоры и «свечение» витрин выключены — фон спокойный и ровный. */
-.band-bg, .band-full .band-bg { display: none; }
-.band-glow { position: absolute; border-radius: 50%; will-change: transform; }
-@keyframes band-drift-1 { to { transform: translate(60px, 40px) scale(1.15); } }
-@keyframes band-drift-2 { to { transform: translate(-70px, -40px) scale(1.12); } }
-
-.band-pattern { position: absolute; fill: none; stroke: var(--pattern); }
-.band-pattern.rosette { width: 440px; height: 440px; right: -170px; top: -160px; stroke-width: 0.8; animation: band-spin 150s linear infinite; }
-.band-pattern.waves { left: 0; bottom: 0; width: 200%; height: 100%; stroke-width: 1.1; animation: band-flow 26s linear infinite; }
-.band-pattern.ripples { width: 420px; height: 420px; right: -150px; bottom: -190px; stroke-width: 1; }
-.band-pattern.ripples circle { transform-origin: center; transform-box: fill-box; animation: band-breathe 7s ease-in-out infinite; }
-.band-pattern.dots { inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); stroke: none; fill: var(--pattern); animation: band-dots 40s linear infinite; }
+/* Узор витрины: тонкие неподвижные линии, как гравировка на купюре. */
+.band-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.band-pattern { position: absolute; fill: none; stroke: var(--pattern); stroke-width: 0.8; }
+.band-pattern.rosette { width: 380px; height: 380px; right: -150px; top: -130px; }
+.band-pattern.waves { left: 0; bottom: 0; width: 100%; height: 70%; stroke-width: 1; }
+.band-pattern.coin { width: 380px; height: 380px; right: -150px; bottom: -200px; }
+.band-pattern.dots { inset: 0; width: 100%; height: 100%; stroke: none; fill: var(--pattern); }
 .band-pattern.dots circle { fill: var(--pattern); }
-@keyframes band-spin { to { transform: rotate(360deg); } }
-@keyframes band-flow { to { transform: translateX(-50%); } }
-@keyframes band-breathe { 50% { opacity: 0.45; transform: scale(1.04); } }
-@keyframes band-dots { to { transform: translate(22px, 22px); } }
 
 .band-content { position: relative; }
 .band-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
@@ -729,9 +713,8 @@ input, textarea, select { font: inherit; color: inherit; }
   display: flex; flex-direction: column;
 }
 .band-full .band-content { flex: 1; display: flex; flex-direction: column; }
-.band-full .band-glow.g1 { width: 460px; height: 460px; }
-.band-full .band-glow.g2 { width: 520px; height: 520px; }
-.band-full .band-pattern.rosette { width: 620px; height: 620px; right: -290px; top: -190px; }
+.band-full .band-pattern.rosette { width: 560px; height: 560px; right: -250px; top: -170px; }
+.band-full .band-pattern.rosette.second { width: 340px; height: 340px; right: auto; left: -190px; top: 300px; }
 .welcome-logo { animation: welcome-in 0.9s var(--ease) both; }
 .logo-mark { filter: none; }
 /* Стартовый экран: спокойный заголовок тем же шрифтом, что и всё приложение; главное — выбор языка и валюты. */
@@ -838,43 +821,6 @@ input, textarea, select { font: inherit; color: inherit; }
 .search-wrap .glyph { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--ink-3); pointer-events: none; }
 .search-wrap .note-input { padding-left: 42px; }
 
-/* ══ «Сияние» на главной: пятна перетекают и меняют форму ════════════ */
-.band-pattern.aurora { inset: -30px; stroke: none; filter: blur(26px); opacity: 0.95; }
-.aurora span {
-  position: absolute; display: block; width: 230px; height: 210px;
-  border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
-  will-change: transform, border-radius;
-}
-.aurora .a1 { background: #ffad8f; top: -40px; right: -30px; animation: aur-1 13s ease-in-out infinite alternate; }
-.aurora .a2 { background: #ffd39f; top: 60px; left: -70px; width: 260px; animation: aur-2 17s ease-in-out infinite alternate; }
-.aurora .a3 { background: #f8b2c8; bottom: -60px; right: 30px; animation: aur-3 15s ease-in-out infinite alternate; }
-.aurora .a4 { background: #fff0e2; top: 10px; left: 40%; width: 160px; height: 150px; animation: aur-4 11s ease-in-out infinite alternate; }
-[data-theme='dark'] .band-pattern.aurora { opacity: 0.55; }
-[data-theme='dark'] .aurora .a1 { background: #c8664c; }
-[data-theme='dark'] .aurora .a2 { background: #a8693a; }
-[data-theme='dark'] .aurora .a3 { background: #9c4a68; }
-[data-theme='dark'] .aurora .a4 { background: #6b3a3f; }
-@keyframes aur-1 {
-  0% { transform: translate(0, 0) rotate(0deg) scale(1); border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
-  50% { border-radius: 58% 42% 38% 62% / 55% 38% 62% 45%; }
-  100% { transform: translate(-80px, 50px) rotate(40deg) scale(1.15); border-radius: 35% 65% 55% 45% / 60% 50% 50% 40%; }
-}
-@keyframes aur-2 {
-  0% { transform: translate(0, 0) rotate(0deg); border-radius: 60% 40% 45% 55% / 45% 55% 45% 55%; }
-  100% { transform: translate(90px, -30px) rotate(-35deg) scale(1.1); border-radius: 40% 60% 60% 40% / 60% 40% 60% 40%; }
-}
-@keyframes aur-3 {
-  0% { transform: translate(0, 0) scale(1); border-radius: 50% 50% 40% 60% / 40% 60% 40% 60%; }
-  100% { transform: translate(-60px, -60px) scale(1.2) rotate(30deg); border-radius: 65% 35% 50% 50% / 50% 50% 35% 65%; }
-}
-@keyframes aur-4 {
-  0% { transform: translate(0, 0) scale(0.9); }
-  100% { transform: translate(-50px, 70px) scale(1.25); }
-}
-.band-full .band-pattern.aurora span { width: 340px; height: 300px; }
-.band-full .aurora .a2 { top: 240px; }
-.band-full .aurora .a3 { bottom: 40px; }
-.band-full .aurora .a4 { top: 420px; left: 20%; }
 
 /* «Ещё» — список разделов */
 .more-list { box-shadow: var(--shadow-lift); }
@@ -1086,3 +1032,43 @@ input, textarea, select { font: inherit; color: inherit; }
 @keyframes ring-in { from { stroke-dasharray: 0 100; } }
 
 .plan-rest { background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 0 0 var(--r-lg) var(--r-lg); margin-bottom: -6px; }
+
+/* ══ Строже: квадратные кнопки, чипы и иконки; заголовки разделов — как в ведомости ══ */
+.btn, .welcome-cta, .plan-btn, .band-actions button, .hero-actions button, .reset-btn { border-radius: var(--r-btn); }
+.btn.primary, .welcome-cta, .plan-btn, .band-actions button.main, .tab-add {
+  letter-spacing: 0.01em; transition: transform 0.15s var(--ease), box-shadow 0.15s ease;
+}
+.btn.primary:active, .welcome-cta:active, .plan-btn:active, .band-actions button.main:active, .tab-add:active {
+  transform: translateY(1px); box-shadow: none;
+}
+.welcome-cta { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 0 20px; }
+.welcome-cta::after { content: '→'; font-size: 20px; font-weight: 600; line-height: 1; }
+.chip, .welcome-settings .chip, .suggest-chip, .glass-pill, .period-pill, .streak-chip, .debt-quick, .event-days { border-radius: 8px; }
+.badge { border-radius: 6px; }
+.segmented { border-radius: var(--r-md); }
+.segmented button, .day, .period-switch button, .toast-action { border-radius: 8px; }
+.tabbar { border-radius: 16px; }
+.tab { border-radius: 12px; }
+.tab svg { border-radius: 8px; }
+.tab-add { border-radius: 12px; }
+.sheet { border-radius: 18px 18px 0 0; }
+.toast { border-radius: 12px; }
+.ic, .confirm-icon, .tx-icon, .tpl-icon, .goal-icon, .tile-icon, .tpl-add-icon, .debt-avatar { border-radius: 10px; }
+.cat-icon, .ic-cat { border-radius: 12px; }
+.ic-xl, .empty-icon { border-radius: 14px; }
+.ic-sm { border-radius: 8px; }
+.welcome-point i { border-radius: 8px; }
+.debt-total, .reset-warn { border-radius: 12px; }
+.h2 { margin: 28px 2px 10px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.h2-row > :not(:first-child) { font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+
+/* Главная: бледная гравировка на фоне за карточками */
+.home-page { position: relative; isolation: isolate; }
+.page-decor {
+  --pattern: rgba(198, 93, 60, 0.11);
+  position: absolute; top: 0; bottom: 0; left: -18px; right: -18px; z-index: -1; overflow: hidden; pointer-events: none;
+}
+[data-theme='dark'] .page-decor { --pattern: rgba(255, 190, 160, 0.07); }
+.page-decor .band-pattern.rosette.d1 { width: 460px; height: 460px; top: 330px; right: -230px; }
+.page-decor .band-pattern.waves { top: 880px; bottom: auto; height: 220px; }
+.page-decor .band-pattern.rosette.d2 { width: 320px; height: 320px; top: 1220px; left: -170px; right: auto; }

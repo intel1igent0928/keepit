@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyOnboarding, defaultCurrency, emptyAnswers, skipStep, stepIssue } from './onboarding.js';
+import { applyOnboarding, emptyAnswers, skipStep, stepIssue } from './onboarding.js';
 import { createInitialState } from './state.js';
 import { getSummary } from './budget.js';
 import { getPeriod } from './period.js';
@@ -17,10 +17,9 @@ function answers(patch = {}) {
 }
 
 describe('Фаза 4: онбординг', () => {
-  it('валюта по языку', () => {
-    expect(defaultCurrency('uz')).toBe('UZS');
-    expect(defaultCurrency('ru')).toBe('UZS');
-    expect(defaultCurrency('en')).toBe('USD');
+  it('валюта не зависит от языка', () => {
+    expect(emptyAnswers({ lang: 'en' }).currency).toBe('UZS');
+    expect(emptyAnswers({ lang: 'uz' }).currency).toBe('UZS');
   });
 
   it('4.9 без «магических» значений: пустая зарплата не превращается в 4 000 000', () => {
