@@ -6,10 +6,9 @@ import {
 import { getSummary } from '../domain/budget.js';
 import { getPeriod } from '../domain/period.js';
 import { monthlyNeeded } from '../domain/savings.js';
-import { CURRENCIES, formatMoney } from '../domain/money.js';
+import { formatMoney } from '../domain/money.js';
 import { todayISO } from '../domain/dates.js';
 import { uid } from '../domain/ids.js';
-import { LANGS } from '../i18n/index.js';
 import { haptic } from '../telegram/tg.js';
 import { useToast } from '../ui/Toast.jsx';
 import { AmountField, Choice, DateInput, DayField } from '../ui/fields.jsx';
@@ -18,6 +17,7 @@ import { dayTitle } from '../ui/txView.js';
 import { Band, LogoMark } from '../ui/Band.jsx';
 import { IconCalendar, IconChart, IconSavings } from '../ui/icons.jsx';
 import { Glyph, IconTile } from '../ui/glyphs.jsx';
+import { PickSheet, Row, currencyOptions, langOptions } from '../ui/PickSheet.jsx';
 
 /** Черновик онбординга сохраняется на телефоне: закрыл Telegram на середине — продолжишь с того же шага. */
 const DRAFT_KEY = 'keepit_onboarding';
@@ -195,38 +195,49 @@ export function Onboarding() {
   );
 }
 
-/** Стартовый экран: полностью на тёмной витрине — первое впечатление должно быть серьёзным. */
+/**
+ * Стартовый экран: на живом фоне — знак KeepIt, снизу всплывает карточка.
+ * Язык и валюта — строками, выбор открывается листом снизу, как в настройках.
+ */
 function Welcome({ t, lang, currency, onLang, onCurrency, onStart, showCta, ctaText }) {
+  const [sheet, setSheet] = useState(null); // 'lang' | 'currency'
+  const close = () => setSheet(null);
   const points = [
     { Icon: IconChart, text: t('onb.welcome.p1') },
     { Icon: IconCalendar, text: t('onb.welcome.p2') },
     { Icon: IconSavings, text: t('onb.welcome.p3') },
   ];
   return (
-    <Band full className="welcome">
-      <div className="welcome-logo"><LogoMark size={52} /></div>
-      <h1 className="welcome-title">{t('onb.welcome.headline')}</h1>
-      <p className="welcome-text">{t('onb.welcome.text')}</p>
-      <ul className="welcome-points">
-        {points.map(({ Icon, text }) => (
-          <li key={text} className="welcome-point">
-            <i><Icon /></i>
-            <span>{text}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="welcome-settings">
-        <div className="welcome-label">{t('onb.welcome.lang')}</div>
-        <Choice value={lang} onChange={onLang} options={LANGS.map((l) => ({ value: l.code, label: l.label }))} />
-        <div className="welcome-label">{t('onb.welcome.currency')}</div>
-        <Choice value={currency} onChange={onCurrency} options={Object.keys(CURRENCIES).map((c) => ({ value: c, label: c }))} />
-        {showCta && (
-          <button type="button" className="welcome-cta" onClick={onStart}>
-            {ctaText}
-          </button>
-        )}
-      </div>
-    </Band>
+    <>
+      <Band full className="welcome">
+        <div className="welcome-logo"><LogoMark size={84} /></div>
+        <div className="welcome-card">
+          <h1 className="welcome-title">{t('onb.welcome.headline')}</h1>
+          <p className="welcome-text">{t('onb.welcome.text')}</p>
+          <ul className="welcome-points">
+            {points.map(({ Icon, text }) => (
+              <li key={text} className="welcome-point">
+                <i><Icon /></i>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="welcome-settings">
+            <Row icon="globe" tone="sky" title={t('onb.welcome.lang')} value={langOptions.find((o) => o.value === lang)?.label} onClick={() => setSheet('lang')} />
+            <Row icon="coins" tone="mint" title={t('onb.welcome.currency')} value={currency} onClick={() => setSheet('currency')} />
+          </div>
+          {showCta && (
+            <button type="button" className="welcome-cta" onClick={onStart}>
+              {ctaText}
+            </button>
+          )}
+        </div>
+      </Band>
+      {sheet === 'lang' && <PickSheet title={t('onb.welcome.lang')} value={lang} options={langOptions} onPick={onLang} onClose={close} />}
+      {sheet === 'currency' && (
+        <PickSheet title={t('onb.welcome.currency')} value={currency} options={currencyOptions(t)} onPick={onCurrency} onClose={close} />
+      )}
+    </>
   );
 }
 

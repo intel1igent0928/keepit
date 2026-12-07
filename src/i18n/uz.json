@@ -382,6 +382,9 @@
   "stats.compareHint": "Hozir {now} · oldin {before}",
   "stats.hint": "Qarz qaytarish va jamg'armaga o'tkazmalar xarajat emas, ular bu yerda yo'q.",
 
+  "settings.cur.UZS": "O'zbek so'mi",
+  "settings.cur.USD": "AQSH dollari",
+  "settings.cur.RUB": "Rossiya rubli",
   "settings.currencyHint": "Faqat valyuta belgisi o'zgaradi — summalar va tarix qoladi.",
   "settings.currencyChanged": "Valyuta: {code}",
   "settings.data": "Ma'lumotlar",
@@ -508,7 +511,6 @@
   "inbox.changed": "Chatdan yangilandi: {n}",
   "plan.alreadyDone": "Allaqachon belgilangan",
   "debts.repaidPct": "{pct}% qaytarildi",
-  "reset.section": "Boshidan boshlash",
   "reset.button": "Hammasini o'chirish",
   "reset.hint": "Ushbu Telegram akkauntidagi barcha operatsiyalar, rejalar, maqsadlar va qarzlarni o'chiradi va sozlashni qaytadan boshlaydi.",
   "reset.title": "Hammasini o'chirasizmi?",

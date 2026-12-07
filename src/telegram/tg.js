@@ -120,11 +120,11 @@ export function showMainButton({ text, onClick, enabled = true }) {
   };
 }
 
-/** Цвет главной кнопки Telegram — как акцент приложения (бирюза), а не стандартный синий. */
+/** Цвет главной кнопки Telegram — как у остальных главных кнопок приложения, а не стандартный синий. */
 function paintMainButton(mb) {
   try {
     const css = getComputedStyle(document.documentElement);
-    const color = css.getPropertyValue('--accent').trim();
+    const color = css.getPropertyValue('--btn-grad').trim();
     const textColor = css.getPropertyValue('--accent-on').trim();
     if (color) mb.setParams?.({ color, text_color: textColor || '#ffffff' });
   } catch {

@@ -382,6 +382,9 @@
   "stats.compareHint": "Now {now} · then {before}",
   "stats.hint": "Debt repayments and transfers to savings are not spending and are not shown here.",
 
+  "settings.cur.UZS": "Uzbek som",
+  "settings.cur.USD": "US dollar",
+  "settings.cur.RUB": "Russian ruble",
   "settings.currencyHint": "Only the currency symbol changes — amounts and history stay.",
   "settings.currencyChanged": "Currency: {code}",
   "settings.data": "Data",
@@ -508,7 +511,6 @@
   "inbox.changed": "Updated from chat: {n}",
   "plan.alreadyDone": "Already marked",
   "debts.repaidPct": "{pct}% repaid",
-  "reset.section": "Start from scratch",
   "reset.button": "Reset everything",
   "reset.hint": "Deletes all transactions, plans, goals and debts on this Telegram account and starts the setup again.",
   "reset.title": "Reset everything?",

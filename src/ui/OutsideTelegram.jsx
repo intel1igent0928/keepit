@@ -9,10 +9,10 @@ export function OutsideTelegram({ lang = 'ru', reason = 'outside' }) {
   return (
     <main className="onb">
       <Band full className="welcome">
-        <div className="welcome-logo"><LogoMark size={68} /></div>
-        <h1 className="welcome-title">{t('gate.title')}</h1>
-        <p className="welcome-text">{t(reason === 'invalid' ? 'gate.invalid' : 'gate.text')}</p>
-        <div className="welcome-settings">
+        <div className="welcome-logo"><LogoMark size={84} /></div>
+        <div className="welcome-card">
+          <h1 className="welcome-title">{t('gate.title')}</h1>
+          <p className="welcome-text">{t(reason === 'invalid' ? 'gate.invalid' : 'gate.text')}</p>
           {link ? (
             <a className="welcome-cta gate-cta" href={link}>{t('gate.button')}</a>
           ) : (

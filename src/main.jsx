@@ -8,12 +8,13 @@ import { createActions } from './store/actions.js';
 import { createLocalAdapter, createPersister, loadState } from './storage/index.js';
 import { createCloudAdapter } from './storage/cloud.js';
 import { cloudStorage, colorScheme, initTelegram, onThemeChange, setChromeColor, telegramLangCode } from './telegram/tg.js';
-import { createInitialState } from './domain/state.js';
+import { createInitialState, withLightDefault } from './domain/state.js';
 import { todayISO } from './domain/dates.js';
 import { detectLang } from './i18n/index.js';
 import { startReminderSync } from './notify/sync.js';
 import { checkAccess } from './telegram/gate.js';
 import { OutsideTelegram } from './ui/OutsideTelegram.jsx';
+import { startKeyboardInset } from './ui/keyboard.js';
 
 async function boot() {
   // Разработка: ?tg=1 — имитация Telegram (нижняя кнопка, «Назад», облако). В продакшн не попадает.
@@ -21,11 +22,12 @@ async function boot() {
     (await import('./telegram/mock.js')).installTelegramMock();
   }
   initTelegram();
+  startKeyboardInset();
 
   // Только через Telegram: в обычном браузере (или с поддельной подписью) — заглушка со ссылкой на бота.
   const access = await checkAccess();
   if (access !== 'ok') {
-    document.documentElement.dataset.theme = colorScheme();
+    document.documentElement.dataset.theme = 'light';
     createRoot(document.getElementById('root')).render(
       <OutsideTelegram lang={detectLang(telegramLangCode())} reason={access} />,
     );
@@ -40,6 +42,8 @@ async function boot() {
   if (initial.settings.autoPaySince === undefined) {
     initial = { ...initial, settings: { ...initial.settings, autoPay: initial.settings.autoPay ?? true, autoPaySince: todayISO() } };
   }
+
+  initial = withLightDefault(initial);
 
   const persister = createPersister({ local, cloud });
   const store = createStore(initial, { onChange: (s) => persister.save(s) });

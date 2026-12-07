@@ -41,7 +41,9 @@ export function createInitialState({ lang = 'ru', currency = 'UZS', now = new Da
     updatedAt: iso,
     settings: {
       lang,
-      theme: 'auto',
+      theme: 'light',
+      /** Отметка: светлая тема по умолчанию уже применена (см. withLightDefault). */
+      lightDefault: true,
       currency,
       onboarded: false,
       /** Дата начала пользования: плановые пункты до неё не показываем. */
@@ -80,3 +82,14 @@ export function createInitialState({ lang = 'ru', currency = 'UZS', now = new Da
 export const touch = (state, now = new Date()) => ({ ...state, updatedAt: now.toISOString() });
 
 export const accountsOfType = (state, type) => state.accounts.filter((a) => a.type === type);
+
+/**
+ * Раньше по умолчанию стояло «Как в Telegram» — у кого Telegram тёмный, тот видел тёмное приложение.
+ * Теперь по умолчанию светлая тема: один раз переводим и старые данные. Выбранную вручную «Тёмную»
+ * не трогаем, а «Как в Telegram», выбранное после этого, остаётся.
+ */
+export function withLightDefault(state) {
+  const { settings } = state;
+  if (settings.lightDefault) return state;
+  return { ...state, settings: { ...settings, theme: settings.theme === 'dark' ? 'dark' : 'light', lightDefault: true } };
+}

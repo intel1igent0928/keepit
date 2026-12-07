@@ -382,6 +382,9 @@
   "stats.compareHint": "Сейчас {now} · тогда {before}",
   "stats.hint": "Возвраты долгов и переводы в копилку — не траты, их здесь нет.",
 
+  "settings.cur.UZS": "Узбекский сум",
+  "settings.cur.USD": "Доллар США",
+  "settings.cur.RUB": "Российский рубль",
   "settings.currencyHint": "Меняется только значок валюты — суммы и история остаются.",
   "settings.currencyChanged": "Валюта: {code}",
   "settings.data": "Данные",
@@ -508,7 +511,6 @@
   "inbox.changed": "Обновлено из чата: {n}",
   "plan.alreadyDone": "Уже отмечено",
   "debts.repaidPct": "вернули {pct}%",
-  "reset.section": "Начать с чистого листа",
   "reset.button": "Сбросить всё",
   "reset.hint": "Удалит все операции, планы, цели и долги на этом аккаунте Telegram и запустит настройку заново.",
   "reset.title": "Сбросить всё?",
