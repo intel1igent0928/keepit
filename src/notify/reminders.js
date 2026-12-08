@@ -7,6 +7,7 @@ import { formatMoney } from '../domain/money.js';
 import { translate } from '../i18n/index.js';
 import { getSummary } from '../domain/budget.js';
 import { txView } from '../ui/txView.js';
+import { buildWeeks } from './weekly.js';
 
 /**
  * Расписание напоминаний бота на 2 недели вперёд (TODO 6.7).
@@ -19,13 +20,14 @@ import { txView } from '../ui/txView.js';
  *   evening  — вечером «Итоги дня»: на что потрачено сегодня (buildDigest);
  *   debts    — накануне срока «я должен» и в день срока «мне должны»;
  *   events   — за 3 дня до события;
- *   nudge    — раз в день, в разное время: «сегодня можно ещё …» или совет записать траты;
+ *   nudge    — каждый день после обеда: «сегодня можно ещё …» или совет записать траты;
+ *   weekly   — в понедельник утром: итоги прошлой недели (weekly.js) и платежи этой;
  *   over     — сразу, как только траты вывели за лимит на сегодня (раз в день).
  */
-export const NOTIFY_KINDS = ['salary', 'payments', 'evening', 'nudge', 'over', 'debts', 'events'];
+export const NOTIFY_KINDS = ['salary', 'payments', 'nudge', 'evening', 'weekly', 'over', 'debts', 'events'];
 export const DEFAULT_NOTIFY = {
   enabled: true,
-  kinds: { salary: true, payments: true, evening: true, nudge: true, over: true, debts: true, events: true },
+  kinds: { salary: true, payments: true, evening: true, nudge: true, weekly: true, over: true, debts: true, events: true },
 };
 const HORIZON_DAYS = 14;
 const EVENT_LEAD_DAYS = 3;
@@ -152,6 +154,8 @@ export function reminderPayload(state, todayIso = todayISO()) {
     digest: enabled ? buildDigest(state, todayIso) : null,
     evening: kinds.evening,
     nudge: kinds.nudge,
+    weekly: kinds.weekly,
+    weeks: enabled && kinds.weekly ? buildWeeks(state, todayIso) : [],
     limit: enabled && kinds.over ? buildLimit(state, todayIso) : null,
   };
 }

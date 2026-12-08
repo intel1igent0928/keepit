@@ -1,12 +1,10 @@
 {
   "app.name": "KeepIt",
   "app.tagline": "Smart budget in Telegram",
-
   "tab.home": "Home",
   "tab.operations": "Activity",
   "tab.savings": "Savings",
   "tab.more": "More",
-
   "common.save": "Save",
   "common.cancel": "Cancel",
   "common.delete": "Delete",
@@ -20,17 +18,17 @@
   "common.next": "Next",
   "common.edit": "Edit",
   "common.loading": "Loading…",
-
-  "days": { "one": "day", "other": "days" },
+  "days": {
+    "one": "day",
+    "other": "days"
+  },
   "rel.today": "Today",
   "rel.tomorrow": "Tomorrow",
   "rel.yesterday": "Yesterday",
   "rel.inDays": "In {n} {days}",
   "rel.daysAgo": "{n} {days} ago",
-
   "acc.wallet": "Wallet",
   "acc.savings": "Savings",
-
   "cat.food": "Food",
   "cat.lunch": "Lunches",
   "cat.transport": "Transport",
@@ -50,7 +48,6 @@
   "cat.allowance": "Allowance",
   "cat.extra": "Extra income",
   "cat.debt": "Debts",
-
   "plan.income": "Did your salary arrive?",
   "plan.autosave": "Move to savings",
   "plan.recurring": "Pay",
@@ -61,7 +58,6 @@
   "plan.remindTomorrow": "Remind me tomorrow",
   "plan.skipMonth": "Skip this month",
   "plan.rememberAmount": "Remember the new amount",
-
   "home.canSpendToday": "You can spend today",
   "home.leftToday": "Left for today",
   "home.wallet": "In wallet",
@@ -74,17 +70,13 @@
   "home.toConfirm": "Needs confirmation",
   "home.daysUntilPay": "Payday in {n} {days}",
   "home.howCalculated": "How is this calculated?",
-
   "goal.progress": "{saved} of {target}",
   "goal.monthly": "Save {amount} per month",
-
   "warn.goNegative": "Your wallet doesn't have enough money. Record it anyway and go negative?",
   "settings.currencyChange": "Only the currency sign will change; amounts stay the same. Continue?",
-
   "home.limitToday": "Limit {amount}",
   "home.recent": "Recent transactions",
   "home.empty": "Your transactions will appear here — tap ＋",
-
   "tx.expense": "Expense",
   "tx.income": "Income",
   "tx.transfer": "Transfer",
@@ -102,8 +94,6 @@
   "tx.debtGave": "Lent",
   "tx.debtTook": "Borrowed",
   "tx.debtRepaid": "Debt repayment",
-  "amount.backspace": "Delete (hold to clear)",
-
   "quick.title": "Quick expenses",
   "quick.empty": "Open any expense and tap “To quick expenses” — then it is recorded in one tap.",
   "quick.hint": "Tap to record, hold for a different amount",
@@ -114,8 +104,6 @@
   "quick.record": "Record",
   "quick.delete": "Delete quick expense",
   "quick.removed": "Quick expense deleted",
-
-
   "error.amount_invalid": "Enter an amount greater than zero",
   "error.insufficient_funds": "Not enough money in this account",
   "error.exceeds_goal": "This goal doesn't have that much",
@@ -137,9 +125,7 @@
   "error.installments_empty": "Add at least one installment",
   "error.invalid_type": "Invalid type",
   "error.unknown": "Something went wrong",
-
   "onb.optional": "optional",
-  "onb.enterAmount": "Enter amount",
   "onb.clear": "Clear",
   "onb.dayN": "Day {n}",
   "onb.chooseDay": "Choose a day",
@@ -222,11 +208,9 @@
   "onb.sum.daily": "Every day",
   "onb.sum.savings": "Savings",
   "onb.sum.hint": "You can change all of this later. Tap a row to go back to that step.",
-
   "cat.opening": "Opening balance",
   "error.choose": "Choose one of the options",
   "error.days_invalid": "Enter a number of days from 1 to 366",
-
   "home.overToday": "Over budget today",
   "home.all": "All",
   "home.upcoming": "Coming up",
@@ -242,7 +226,6 @@
   "home.allowanceOver": "Your {n}-day money period is over",
   "home.allowanceOverHint": "Got more? Record it and we'll start a new period.",
   "home.allowanceNew": "Got money",
-
   "plan.q.income": "Has the money arrived?",
   "plan.q.pay": "Paid?",
   "plan.q.save": "Move to savings?",
@@ -257,7 +240,6 @@
   "plan.snoozed": "I'll remind you tomorrow",
   "plan.skipped": "Skipped this period",
   "plan.notCome": "Didn't arrive this time",
-
   "ops.prev": "Previous period",
   "ops.next": "Next period",
   "ops.current": "now",
@@ -271,14 +253,12 @@
   "ops.reset": "Reset filters",
   "ops.nothingFound": "Nothing found. Try another search or reset the filters.",
   "ops.exported": "Done: {n} transactions exported to CSV",
-
   "csv.date": "Date",
   "csv.type": "Type",
   "csv.amount": "Amount",
   "csv.category": "Category",
   "csv.account": "Account",
   "csv.note": "Note",
-
   "sav.balance": "In savings",
   "sav.free": "Free (not in goals): {amount}",
   "sav.deposit": "Add",
@@ -297,7 +277,6 @@
   "sav.autoNone": "Not set up. You can save an amount or a percentage from every payment.",
   "sav.history": "History",
   "sav.noHistory": "Savings deposits and withdrawals will appear here.",
-
   "more.plans": "Plans",
   "more.plansSub": "Income, bills, lunches, events — {n} total",
   "more.debts": "Debts",
@@ -306,7 +285,6 @@
   "more.statsSub": "Where the money goes",
   "more.settings": "Settings",
   "more.settingsSub": "Language, theme, currency, backup",
-
   "plans.income": "Income",
   "plans.addIncome": "Add",
   "plans.add": "Add",
@@ -350,7 +328,6 @@
   "plans.kind.plannedPayments": "contract",
   "plans.kind.events": "event",
   "plans.kind.templates": "quick expense",
-
   "debts.add": "Debt",
   "debts.added": "Debt recorded",
   "debts.owedToMe": "Owed to me",
@@ -374,14 +351,12 @@
   "debts.writeOff": "Forgive / write off the rest",
   "debts.writtenOff": "Written off",
   "debts.editHint": "The wallet transaction will change too.",
-
   "stats.empty": "No spending in this period yet.",
   "stats.rest": "Other",
   "stats.more": "In {n} {days} you spent {pct}% more than in the same days last period",
   "stats.less": "In {n} {days} you spent {pct}% less than in the same days last period",
   "stats.compareHint": "Now {now} · then {before}",
   "stats.hint": "Debt repayments and transfers to savings are not spending and are not shown here.",
-
   "settings.cur.UZS": "Uzbek som",
   "settings.cur.USD": "US dollar",
   "settings.cur.RUB": "Russian ruble",
@@ -402,9 +377,7 @@
   "settings.feedbackFailed": "Not sent: {error}. Your text is kept — try again.",
   "settings.feedbackOff": "Sending will work once the server is connected (phase 6).",
   "settings.localData": "data is stored in Telegram and on this device",
-
   "error.backup_invalid": "This is not a KeepIt backup or the file is damaged",
-
   "home.pillPay": "to payday",
   "home.pillMonth": "to month end",
   "home.ofLimit": "of",
@@ -439,7 +412,7 @@
   "notify.button": "Open KeepIt",
   "settings.notify": "Telegram reminders",
   "settings.notifyOn": "Send reminders",
-  "settings.notifyHint": "Mornings around 8:00 Tashkent time — reminders and questions; during the day — how much is left for today (a different time each day); evenings around 20:00 — the day's summary. You can write expenses to the bot right in the chat: \"lunch 35000\".",
+  "settings.notifyHint": "In the morning, around 8:00 Tashkent time — reminders and questions; after lunch, around 14:00 — how much is left for today; in the evening, around 20:00 — the day's summary; on Monday, around 10:00 — the weekly report. You can also write expenses to the bot: “lunch 35000”.",
   "settings.notifyOff": "Reminders will work once the server is connected.",
   "settings.notify.salary": "On payday — ask whether it arrived",
   "settings.notify.payments": "Payments: the day before and a question on the due day",
@@ -535,6 +508,25 @@
   "home.planRest": "Everything else today",
   "home.weekAvg": "~{amount} a day",
   "home.weekEmpty": "Log your spending — your week will show up here",
-  "settings.notify.nudge": "Once a day — how much is left for today",
-  "settings.notify.over": "Right away if I go over the limit"
+  "settings.notify.nudge": "Every day after lunch — what's left for today",
+  "settings.notify.over": "Right away if I go over the limit",
+  "amount.label": "Amount",
+  "common.close": "Close",
+  "tx.noteExpense": "What for? E.g. coffee",
+  "settings.notify.weekly": "Weekly report on Mondays",
+  "week.spent": "💸 Spent: {amount}",
+  "week.less": "📉 {amount} less than the week before",
+  "week.more": "📈 {amount} more than the week before",
+  "week.top": "Most of it went to:",
+  "week.limit": "🎯 Within the limit: {ok} of {days} days",
+  "week.saved": "🐷 Into savings: +{amount}",
+  "week.good1": "Your wallet is proud of you 😎 Keep it up!",
+  "week.good2": "Now that is control! Go get yourself a medal 🏅",
+  "week.good3": "Money listens to you, not the other way round 👑",
+  "week.mid1": "Not bad! A little more and your wallet will start smiling 🙂",
+  "week.mid2": "It's a draw: you vs. your wallet. Rematch this week 💪",
+  "week.mid3": "Half the job is done, the other half is this week 🚀",
+  "week.hard1": "Your wallet says it needs a vacation 😅 New week, fresh start!",
+  "week.hard2": "It happens! The money went for a walk, let's keep it close this week 🐕",
+  "week.hard3": "That was a generous week 🎢 Let's ride a bit slower this time."
 }

@@ -146,7 +146,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-strong); }
 
 /* Мягкий отклик на нажатие: без отскока */
-.btn, .chip, .key, .tab, .tab-add, .tx-row, .tpl, .cat, .action-item, .field-btn, .card.goal, .hero-actions button, .list-btn, .day, .stat {
+.btn, .chip, .tab, .tab-add, .tx-row, .tpl, .cat, .action-item, .field-btn, .card.goal, .hero-actions button, .list-btn, .day, .stat {
   transition: transform 0.2s var(--ease), background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .btn:active, .chip:active, .tpl:active, .cat:active, .field-btn:active, .card.goal:active, .hero-actions button:active, .list-btn:active, .day:active, .stat:active {
@@ -211,7 +211,7 @@ input, textarea, select { font: inherit; color: inherit; }
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .chip.active { background: var(--accent-soft); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.date-chip { position: relative; overflow: hidden; cursor: pointer; }
+.date-chip { position: relative; flex-shrink: 0; overflow: hidden; cursor: pointer; }
 .date-chip input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .date-chip input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
 
@@ -373,17 +373,29 @@ input, textarea, select { font: inherit; color: inherit; }
 .sheet {
   width: 100%; max-width: 520px; max-height: calc(92dvh - var(--kb, 0px)); overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); border-radius: 28px 28px 0 0; box-shadow: var(--shadow-lift);
-  padding: 4px 18px calc(18px + env(safe-area-inset-bottom));
-  animation: sheet-in 0.45s var(--ease-sheet) both;
+  padding: 0 18px calc(18px + env(safe-area-inset-bottom));
+  /* backwards, а не both: после появления лист слушается пальца (style.transform) */
+  animation: sheet-in 0.45s var(--ease-sheet) backwards;
   will-change: transform;
 }
 .sheet:focus { outline: none; }
-.sheet.dragging { transition: none; animation: none; }
+/* Развёрнут на весь экран (потянули вверх или нажали на ручку) */
+.sheet[data-expanded] { height: calc(100dvh - 10px - env(safe-area-inset-top) - var(--kb, 0px)); max-height: none; }
+.sheet[data-expanded] .cat-row { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px 6px; overflow: visible; }
+.sheet[data-expanded] .cat { justify-self: center; }
 .sheet-backdrop.closing { pointer-events: none; animation: fade-out 0.26s ease both; }
 .sheet-backdrop.closing .sheet { animation: sheet-out 0.26s cubic-bezier(0.4, 0, 1, 1) both; }
-.sheet-grip { display: flex; justify-content: center; padding: 8px 0 12px; cursor: grab; touch-action: none; }
-.sheet-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--ink-3); opacity: 0.35; }
-.sheet-title { font-family: var(--font-serif); font-size: 21px; font-weight: 600; text-align: center; margin: -2px 0 12px; }
+.sheet-head {
+  position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
+  min-height: 58px; margin: 0 -18px; padding: 18px 64px 8px; background: var(--bg);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.sheet-handle { position: absolute; top: 8px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: var(--ink-3); opacity: 0.4; }
+.sheet-title { font-family: var(--font-serif); font-size: 19px; font-weight: 700; text-align: center; line-height: 1.25; }
+.sheet-x, .sheet-done { position: absolute; right: 14px; top: 16px; height: 34px; border-radius: 17px; }
+.sheet-x { width: 34px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); }
+.sheet-x .glyph { width: 16px; height: 16px; stroke-width: 2.2; }
+.sheet-done { display: none; padding: 0 14px; font-size: 14px; font-weight: 800; background: var(--btn-grad); color: var(--accent-on); }
 .sheet-sub { color: var(--ink-2); font-size: 14px; text-align: center; margin: 4px 0; }
 .sheet-sub.left { text-align: left; margin: 12px 2px; }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -408,21 +420,31 @@ input, textarea, select { font: inherit; color: inherit; }
 .amount-display.income .amount-value, .amount-display.income .amount-sign { color: var(--accent-strong); }
 .amount-display.transfer .amount-value { color: var(--savings); }
 .amount-display.empty .amount-value { color: var(--ink-3); }
-.amount-display.fresh .amount-value { background: var(--honey-soft); }
-
-.keypad-wrap { margin-top: 12px; }
+.amount-display { position: relative; cursor: text; }
+.amount-display.locked { cursor: default; }
+.amount-box { display: inline-grid; min-width: 0; border-bottom: 2px solid var(--line); transition: border-color 0.2s ease; }
+.amount-box > * { grid-area: 1 / 1; min-width: 0; }
+.amount-mirror { visibility: hidden; white-space: pre; }
+.amount-input { width: 100%; border: 0; background: none; text-align: center; color: inherit; font-variant-numeric: inherit; caret-color: var(--accent-strong); }
+.amount-input:focus { outline: none; }
+.amount-input::placeholder { color: var(--ink-3); opacity: 1; }
+.amount-display:focus-within .amount-box { border-color: var(--accent); }
+.amount-display.locked .amount-box { border-color: transparent; }
+.amount-display.long .amount-value { font-size: 32px; }
+/* Поле суммы в формах: печатаешь прямо в нём, валюта справа */
+.money-field {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; cursor: text;
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.money-field input { flex: 1; width: 100%; min-width: 0; min-height: 50px; border: 0; background: none; color: var(--ink); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.money-field input:focus { outline: none; }
+.money-field input::placeholder { color: var(--ink-3); font-weight: 500; opacity: 1; }
+.money-field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.money-cur { flex: none; font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .sheet .note-input { min-height: 46px; }
 .sheet .chips { margin-top: 8px; }
-.quick-row { display: flex; gap: 8px; margin-bottom: 10px; }
-.quick-row .chip { flex: 1; justify-content: center; }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.key {
-  min-height: 48px; border-radius: var(--r-md); background: var(--surface);
-  font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums;
-  user-select: none; -webkit-user-select: none; touch-action: manipulation;
-}
-.key:active { background: var(--surface-3); transform: scale(0.97); }
-.key-back { font-size: 20px; color: var(--ink-2); }
+.quick-row { display: flex; gap: 8px; margin: 12px 0 4px; }
+.quick-row .chip { flex: 1; justify-content: center; padding: 0 6px; }
 
 /* ── Категории, заметка ─────────────────────────────── */
 .cat-row { display: grid; grid-auto-flow: column; grid-template-rows: auto; grid-auto-columns: 70px; gap: 4px 6px; overflow-x: auto; margin: 0 -18px; padding: 12px 18px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
@@ -818,9 +840,6 @@ input, textarea, select { font: inherit; color: inherit; }
 .segmented button.active.transfer { color: var(--savings); }
 .tab.active svg { color: var(--accent-strong); background: var(--accent-soft); }
 .tab-add { background: var(--btn-grad); color: var(--accent-on); border-radius: 20px; box-shadow: var(--btn-shadow); }
-.key { box-shadow: 0 2px 6px rgba(90, 65, 35, 0.06); }
-[data-theme='dark'] .key { box-shadow: none; }
-.key:active { background: var(--accent-soft); }
 .switch:checked { background: var(--btn-grad); }
 .day.active { background: var(--btn-grad); color: var(--accent-on); }
 .limit-fill, .progress span { background: var(--btn-grad); }
@@ -1051,7 +1070,7 @@ input, textarea, select { font: inherit; color: inherit; }
 
 /* iPhone приближает экран, если у поля ввода шрифт меньше 16px. Только на iOS ставим 16px — и зум не срабатывает. */
 @supports (-webkit-touch-callout: none) {
-  input, textarea, select { font-size: 16px !important; }
+  input:not(.amount-input, .money-field input), textarea, select { font-size: 16px !important; }
 }
 
 /* ══ План на сегодня: обед, транспорт… и «на остальное» ═══════════════ */
@@ -1114,11 +1133,12 @@ input, textarea, select { font: inherit; color: inherit; }
 /* Пока клавиатура открыта: у листа нет нижнего отступа под «полоску» iPhone, нижнее меню прячется. */
 .kb-open .sheet { padding-bottom: 14px; }
 .kb-open .tabbar { opacity: 0; pointer-events: none; }
-/* На телефоне клавиатура одна: пишут заметку — цифры спрятаны, вместо них кнопка «Ввести сумму». */
-.keypad-wrap .to-amount { display: none; margin-top: 0; gap: 8px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
+/* Пока печатают, вместо крестика — «Готово»: у цифровой клавиатуры iPhone своей такой кнопки нет. */
 @media (pointer: coarse) {
-  .typing .keypad-wrap .quick-row, .typing .keypad-wrap .keypad { display: none; }
-  .typing .keypad-wrap .to-amount { display: flex; }
-  /* Места над клавиатурой мало: оставляем сумму, категории и заметку. */
-  .typing .sheet:has(.keypad-wrap) :is(.segmented, .meta-row) { display: none; }
+  .typing .sheet-x { display: none; }
+  .typing .sheet-done { display: block; }
+  /* Заголовок стоит по центру, пока помещается; длинный сдвигается влево, а не под «Готово». */
+  .typing .sheet-head { padding-left: 18px; padding-right: 106px; }
+  .typing .sheet-head::before { content: ''; flex: 0 1 88px; }
+  .typing .sheet-title { flex: none; max-width: 100%; }
 }

@@ -1,61 +1,90 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMPTY, addToInput, formatInput, inputFromMinor, inputToMinor, pressKey, quickAmounts,
+  EMPTY, addThousand, addToInput, caretAt, editAmount, formatInput, inputFromMinor, inputToMinor, parseAmountText, quickAmounts,
 } from './amountInput.js';
 import { checkDraft, dateChoice, draftFromTx, draftToInput, flipTransfer, newDraft, withType } from './draft.js';
 import { createGuard } from './guard.js';
 import { addTransaction } from '../domain/ledger.js';
 import { at, M, makeState } from '../domain/testkit.js';
 
-const type = (keys, currency = 'UZS', start = EMPTY) => keys.reduce((s, k) => pressKey(s, k, currency), start);
+/** Как на телефоне: знаки по одному в конец поля; '⌫' — стереть. */
+function type(keys, currency = 'UZS', lang = 'ru', start = EMPTY) {
+  return [...keys].reduce((before, k) => {
+    const beforeText = before.int === '' && before.frac == null ? '' : formatInput(before, lang);
+    const text = k === '⌫' ? beforeText.slice(0, -1) : beforeText + k;
+    const inputType = k === '⌫' ? 'deleteContentBackward' : 'insertText';
+    return editAmount({ before, beforeText, text, caret: text.length, inputType, currency, lang }).value;
+  }, start);
+}
 const plain = (text) => text.replace(/\s/g, ' '); // ru-RU разделяет разряды узким неразрывным пробелом
 
-describe('3.1 клавиатура суммы', () => {
-  it('цифры, 000 и пробелы между разрядами', () => {
-    const s = type(['1', '2', '5', '000', '000']);
-    expect(inputToMinor(s)).toBe(M(125_000_000));
-    expect(plain(formatInput(type(['1', '2', '5', '0', '000']), 'ru'))).toBe('1 250 000');
-    expect(formatInput(type(['1', '2', '5', '0', '000']), 'en')).toBe('1,250,000');
+describe('3.1 сумма с обычной клавиатуры', () => {
+  it('цифры и пробелы между разрядами', () => {
+    const s = type('1250000');
+    expect(inputToMinor(s)).toBe(M(1_250_000));
+    expect(plain(formatInput(s, 'ru'))).toBe('1 250 000');
+    expect(formatInput(type('1250000', 'UZS', 'en'), 'en')).toBe('1,250,000');
   });
 
-  it('ведущие нули и «000» на пустом поле не набираются', () => {
-    expect(type(['0', '0', '5']).int).toBe('5');
-    expect(type(['000']).int).toBe('');
-    expect(type(['0', '000']).int).toBe('0');
+  it('ведущие нули убираются, буквы не набираются, не больше 12 цифр', () => {
+    expect(type('005').int).toBe('5');
+    expect(type('1а2б').int).toBe('12');
+    expect(type('9'.repeat(15)).int).toHaveLength(12);
   });
 
-  it('копейки — только для USD/RUB, максимум 2 знака', () => {
-    expect(type(['1', 'sep', '5'], 'UZS').frac).toBeNull();
-    const usd = type(['1', '2', 'sep', '5', '0', '7'], 'USD');
-    expect(usd).toMatchObject({ int: '12', frac: '50' });
-    expect(inputToMinor(usd)).toBe(1250);
-    expect(formatInput(usd, 'ru')).toBe('12,50');
-    expect(formatInput(usd, 'en')).toBe('12.50');
-    expect(inputToMinor(type(['sep', '5'], 'USD'))).toBe(50); // «,5» = 0,50
+  it('копейки — только для USD/RUB, максимум 2 знака; годится и точка, и запятая', () => {
+    expect(type('1,5', 'UZS')).toMatchObject({ int: '15', frac: null });
+    for (const lang of ['ru', 'en', 'uz']) {
+      for (const key of ['.', ',']) {
+        const usd = type(`1234${key}507`, 'USD', lang);
+        expect(usd).toMatchObject({ int: '1234', frac: '50' });
+        expect(inputToMinor(usd)).toBe(123450);
+      }
+    }
+    expect(inputToMinor(type(',5', 'USD'))).toBe(50); // «,5» = 0,50
   });
 
-  it('⌫ стирает по одной цифре, долгое нажатие (clear) — всё', () => {
-    expect(type(['1', '2', '3', 'back']).int).toBe('12');
-    expect(type(['1', 'sep', '5', 'back', 'back'], 'USD')).toMatchObject({ int: '1', frac: null });
-    expect(type(['1', '2', 'clear'])).toEqual(EMPTY);
+  it('⌫ стирает по одной цифре до пустого поля, в любом языке', () => {
+    for (const lang of ['ru', 'en']) {
+      expect(type('1234⌫', 'UZS', lang).int).toBe('123');
+      expect(type('1234⌫⌫⌫⌫', 'UZS', lang)).toEqual(EMPTY);
+    }
+    expect(type('1,5⌫⌫', 'USD')).toMatchObject({ int: '1', frac: null });
   });
 
-  it('не больше 12 цифр', () => {
-    const s = type(Array(15).fill('9'));
-    expect(s.int).toHaveLength(12);
+  it('правка в середине: курсор остаётся на месте, ⌫ через пробел стирает цифру', () => {
+    const before = type('1250000', 'UZS', 'en'); // 1,250,000
+    const edit = (text, caret, inputType) => {
+      const r = editAmount({ before, beforeText: '1,250,000', text, caret, inputType, currency: 'UZS', lang: 'en' });
+      const shown = formatInput(r.value, 'en');
+      return `${shown.slice(0, caretAt(shown, r.caret))}|${shown.slice(caretAt(shown, r.caret))}`;
+    };
+    expect(edit('1,2950,000', 4, 'insertText')).toBe('12,9|50,000');
+    expect(edit('1,250000', 5, 'deleteContentBackward')).toBe('125|,000'); // стёрли запятую → ушёл «0» перед ней
   });
 
-  it('подставленная сумма (план/шаблон): первая цифра заменяет её, ⌫ правит', () => {
+  it('вставка из буфера: «50 000.00» — это пятьдесят тысяч, а не пять миллионов', () => {
+    const paste = (text, currency = 'UZS', lang = 'ru') => inputToMinor(parseAmountText(text, currency, lang, { paste: true }));
+    expect(paste('50 000.00 сум')).toBe(M(50_000));
+    expect(paste('1.250.000')).toBe(M(1_250_000));
+    expect(paste('$1,250.50', 'USD', 'en')).toBe(125050);
+  });
+
+  it('подставленная сумма (план/шаблон): выделена, +10K её заменяет', () => {
     const planned = inputFromMinor(M(50_000), 'UZS');
     expect(planned.fresh).toBe(true);
-    expect(inputToMinor(type(['5', '5', '000'], 'UZS', planned))).toBe(M(55_000));
-    expect(inputToMinor(type(['back'], 'UZS', planned))).toBe(M(5_000));
+    expect(inputToMinor(type('⌫', 'UZS', 'ru', planned))).toBe(M(5_000));
     expect(inputToMinor(addToInput(planned, M(10_000)))).toBe(M(10_000));
+  });
+
+  it('«000» дописывает тысячи, на пустом поле ничего не делает', () => {
+    expect(inputToMinor(addThousand(type('25')))).toBe(M(25_000));
+    expect(addThousand(EMPTY)).toBe(EMPTY);
   });
 
   it('быстрые +10K / +50K / +100K прибавляют к набранному', () => {
     const [ten, fifty] = quickAmounts('UZS');
-    let s = type(['5', '000']);
+    let s = type('5000');
     s = addToInput(s, ten);
     s = addToInput(s, fifty);
     expect(inputToMinor(s)).toBe(M(65_000));

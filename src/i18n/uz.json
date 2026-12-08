@@ -1,12 +1,10 @@
 {
   "app.name": "KeepIt",
   "app.tagline": "Telegramdagi aqlli budjet",
-
   "tab.home": "Bosh sahifa",
   "tab.operations": "Amallar",
   "tab.savings": "Jamg'arma",
   "tab.more": "Yana",
-
   "common.save": "Saqlash",
   "common.cancel": "Bekor qilish",
   "common.delete": "O'chirish",
@@ -20,17 +18,17 @@
   "common.next": "Keyingi",
   "common.edit": "Tahrirlash",
   "common.loading": "Yuklanmoqda…",
-
-  "days": { "one": "kun", "other": "kun" },
+  "days": {
+    "one": "kun",
+    "other": "kun"
+  },
   "rel.today": "Bugun",
   "rel.tomorrow": "Ertaga",
   "rel.yesterday": "Kecha",
   "rel.inDays": "{n} kundan keyin",
   "rel.daysAgo": "{n} kun oldin",
-
   "acc.wallet": "Hamyon",
   "acc.savings": "Jamg'arma",
-
   "cat.food": "Ovqat",
   "cat.lunch": "Tushlik",
   "cat.transport": "Transport",
@@ -50,7 +48,6 @@
   "cat.allowance": "Cho'ntak puli",
   "cat.extra": "Qo'shimcha daromad",
   "cat.debt": "Qarzlar",
-
   "plan.income": "Maosh tushdimi?",
   "plan.autosave": "Jamg'armaga qo'yish",
   "plan.recurring": "To'lash",
@@ -61,7 +58,6 @@
   "plan.remindTomorrow": "Ertaga eslatish",
   "plan.skipMonth": "Bu oy o'tkazib yuborish",
   "plan.rememberAmount": "Yangi summani eslab qolish",
-
   "home.canSpendToday": "Bugun sarflash mumkin",
   "home.leftToday": "Bugunga qoldi",
   "home.wallet": "Qo'lda",
@@ -74,17 +70,13 @@
   "home.toConfirm": "Tasdiqlash kerak",
   "home.daysUntilPay": "Maoshgacha: {n} kun",
   "home.howCalculated": "Qanday hisoblangan?",
-
   "goal.progress": "{saved} / {target}",
   "goal.monthly": "Oyiga {amount} dan yig'ish",
-
   "warn.goNegative": "Hamyonda mablag' yetarli emas. Baribir yozib, minusga ketaymi?",
   "settings.currencyChange": "Faqat valyuta belgisi o'zgaradi, summalar o'zgarmaydi. Davom etamizmi?",
-
   "home.limitToday": "Limit {amount}",
   "home.recent": "So'nggi amallar",
   "home.empty": "Bu yerda amallaringiz bo'ladi — ＋ ni bosing",
-
   "tx.expense": "Xarajat",
   "tx.income": "Daromad",
   "tx.transfer": "O'tkazma",
@@ -102,8 +94,6 @@
   "tx.debtGave": "Qarz berildi",
   "tx.debtTook": "Qarz olindi",
   "tx.debtRepaid": "Qarz qaytarildi",
-  "amount.backspace": "O'chirish (bosib turing — hammasini tozalash)",
-
   "quick.title": "Tezkor xarajatlar",
   "quick.empty": "Istalgan xarajatni oching va «Tezkorlarga» ni bosing — keyin u bir bosishda yoziladi.",
   "quick.hint": "Bosing — yozish, bosib turing — boshqa summa",
@@ -114,8 +104,6 @@
   "quick.record": "Yozish",
   "quick.delete": "Tezkor xarajatni o'chirish",
   "quick.removed": "Tezkor xarajat o'chirildi",
-
-
   "error.amount_invalid": "Noldan katta summa kiriting",
   "error.insufficient_funds": "Hisobda mablag' yetarli emas",
   "error.exceeds_goal": "Bu maqsadda buncha pul yo'q",
@@ -137,9 +125,7 @@
   "error.installments_empty": "Kamida bitta to'lov qo'shing",
   "error.invalid_type": "Noto'g'ri tur",
   "error.unknown": "Nimadir xato ketdi",
-
   "onb.optional": "ixtiyoriy",
-  "onb.enterAmount": "Summani kiriting",
   "onb.clear": "Tozalash",
   "onb.dayN": "{n}-kuni",
   "onb.chooseDay": "Kunni tanlang",
@@ -222,11 +208,9 @@
   "onb.sum.daily": "Har kuni",
   "onb.sum.savings": "Jamg'arma",
   "onb.sum.hint": "Bularning hammasini keyin o'zgartirish mumkin. Qadamga qaytish uchun qatorni bosing.",
-
   "cat.opening": "Boshlang'ich qoldiq",
   "error.choose": "Variantlardan birini tanlang",
   "error.days_invalid": "1 dan 366 gacha kunlar sonini kiriting",
-
   "home.overToday": "Bugun ortiqcha sarf",
   "home.all": "Hammasi",
   "home.upcoming": "Yaqin kunlarda",
@@ -242,7 +226,6 @@
   "home.allowanceOver": "{n} kunlik pul muddati tugadi",
   "home.allowanceOverHint": "Yana berishdimi? Yozing — yangi davr boshlaymiz.",
   "home.allowanceNew": "Pul keldi",
-
   "plan.q.income": "Pul keldimi?",
   "plan.q.pay": "To'ladingizmi?",
   "plan.q.save": "Jamg'armaga o'tkazamizmi?",
@@ -257,7 +240,6 @@
   "plan.snoozed": "Ertaga eslataman",
   "plan.skipped": "Bu davrda o'tkazib yuborildi",
   "plan.notCome": "Bu safar kelmadi",
-
   "ops.prev": "Oldingi davr",
   "ops.next": "Keyingi davr",
   "ops.current": "hozir",
@@ -271,14 +253,12 @@
   "ops.reset": "Filtrlarni tozalash",
   "ops.nothingFound": "Hech narsa topilmadi. Boshqa so'rov yoki filtrlarni tozalang.",
   "ops.exported": "Tayyor: CSV da {n} ta amal",
-
   "csv.date": "Sana",
   "csv.type": "Turi",
   "csv.amount": "Summa",
   "csv.category": "Toifa",
   "csv.account": "Hisob",
   "csv.note": "Izoh",
-
   "sav.balance": "Jamg'armada",
   "sav.free": "Bo'sh (maqsadlarda emas): {amount}",
   "sav.deposit": "To'ldirish",
@@ -297,7 +277,6 @@
   "sav.autoNone": "Sozlanmagan. Har bir to'lovdan summa yoki foiz ajratish mumkin.",
   "sav.history": "Tarix",
   "sav.noHistory": "Bu yerda jamg'arma to'ldirish va yechishlari bo'ladi.",
-
   "more.plans": "Rejalar",
   "more.plansSub": "Daromad, to'lovlar, tushlik, voqealar — jami {n}",
   "more.debts": "Qarzlar",
@@ -306,7 +285,6 @@
   "more.statsSub": "Pul nimaga ketyapti",
   "more.settings": "Sozlamalar",
   "more.settingsSub": "Til, mavzu, valyuta, zaxira nusxa",
-
   "plans.income": "Daromad",
   "plans.addIncome": "Qo'shish",
   "plans.add": "Qo'shish",
@@ -350,7 +328,6 @@
   "plans.kind.plannedPayments": "kontrakt",
   "plans.kind.events": "voqea",
   "plans.kind.templates": "tezkor xarajat",
-
   "debts.add": "Qarz",
   "debts.added": "Qarz yozildi",
   "debts.owedToMe": "Menga qarzdor",
@@ -374,14 +351,12 @@
   "debts.writeOff": "Kechirish / qoldiqni hisobdan chiqarish",
   "debts.writtenOff": "Hisobdan chiqarildi",
   "debts.editHint": "Hamyondagi amal ham o'zgaradi.",
-
   "stats.empty": "Bu davrda hali xarajat yo'q.",
   "stats.rest": "Qolganlari",
   "stats.more": "{n} kunda o'tgan davrning shu kunlariga qaraganda {pct}% ko'proq sarflandi",
   "stats.less": "{n} kunda o'tgan davrning shu kunlariga qaraganda {pct}% kamroq sarflandi",
   "stats.compareHint": "Hozir {now} · oldin {before}",
   "stats.hint": "Qarz qaytarish va jamg'armaga o'tkazmalar xarajat emas, ular bu yerda yo'q.",
-
   "settings.cur.UZS": "O'zbek so'mi",
   "settings.cur.USD": "AQSH dollari",
   "settings.cur.RUB": "Rossiya rubli",
@@ -402,9 +377,7 @@
   "settings.feedbackFailed": "Yuborilmadi: {error}. Matn saqlandi — qayta urining.",
   "settings.feedbackOff": "Yuborish server ulangandan keyin ishlaydi (6-bosqich).",
   "settings.localData": "ma'lumotlar Telegram va shu qurilmada saqlanadi",
-
   "error.backup_invalid": "Bu KeepIt zaxira nusxasi emas yoki fayl buzilgan",
-
   "home.pillPay": "to'lovgacha",
   "home.pillMonth": "oy oxirigacha",
   "home.ofLimit": "dan",
@@ -439,7 +412,7 @@
   "notify.button": "KeepIt ni ochish",
   "settings.notify": "Telegramda eslatmalar",
   "settings.notifyOn": "Eslatmalarni yuborish",
-  "settings.notifyHint": "Ertalab, Toshkent vaqti bilan 8:00 atrofida — eslatmalar va savollar; kunduzi — bugun yana qancha sarflash mumkin (har kuni boshqa vaqtda); kechqurun, 20:00 atrofida — kun yakuni. Xarajatlarni botga chatda yozish mumkin: «tushlik 35000».",
+  "settings.notifyHint": "Ertalab, Toshkent vaqti bilan 8:00 atrofida — eslatmalar va savollar; tushlikdan keyin, 14:00 atrofida — bugun yana qancha mumkin; kechqurun, 20:00 atrofida — kun yakuni; dushanba kuni, 10:00 atrofida — haftalik hisobot. Xarajatlarni botga yozish mumkin: «tushlik 35000».",
   "settings.notifyOff": "Eslatmalar server ulangandan keyin ishlaydi.",
   "settings.notify.salary": "Maosh kuni — keldimi, deb so'rayman",
   "settings.notify.payments": "To'lovlar: bir kun oldin va to'lov kuni savol",
@@ -535,6 +508,25 @@
   "home.planRest": "Bugun qolgan xarajatlarga",
   "home.weekAvg": "kuniga ~{amount}",
   "home.weekEmpty": "Xarajatlarni yozing — haftangiz shu yerda chiqadi",
-  "settings.notify.nudge": "Kuniga bir marta — bugun yana qancha mumkin",
-  "settings.notify.over": "Limitdan oshsam — darhol"
+  "settings.notify.nudge": "Har kuni tushlikdan keyin — yana qancha mumkin",
+  "settings.notify.over": "Limitdan oshsam — darhol",
+  "amount.label": "Summa",
+  "common.close": "Yopish",
+  "tx.noteExpense": "Nimaga? Masalan: qahva",
+  "settings.notify.weekly": "Dushanba kunlari haftalik hisobot",
+  "week.spent": "💸 Sarflandi: {amount}",
+  "week.less": "📉 Oldingi haftadan {amount} kam",
+  "week.more": "📈 Oldingi haftadan {amount} ko'p",
+  "week.top": "Eng ko'p ketgani:",
+  "week.limit": "🎯 Limit ichida: {days} kundan {ok} kun",
+  "week.saved": "🐷 Jamg'armaga: +{amount}",
+  "week.good1": "Hamyoningiz siz bilan faxrlanadi 😎 Shunday davom eting!",
+  "week.good2": "Mana bu nazorat! O'zingizga medal berishingiz mumkin 🏅",
+  "week.good3": "Pul sizga bo'ysunadi, siz pulga emas 👑",
+  "week.mid1": "Yomon emas! Yana ozgina — hamyon ham jilmayadi 🙂",
+  "week.mid2": "Durang: siz va hamyon. Bu hafta revansh 💪",
+  "week.mid3": "Ishning yarmi bitdi, qolgan yarmi — shu hafta 🚀",
+  "week.hard1": "Hamyon ta'til so'rayapti 😅 Yangi hafta — yangi boshlanish!",
+  "week.hard2": "Bo'lib turadi! Pullar sayrga chiqibdi, bu hafta yonimizda ushlaymiz 🐕",
+  "week.hard3": "Saxiy hafta bo'ldi 🎢 Bu hafta tinchroq yuramiz."
 }

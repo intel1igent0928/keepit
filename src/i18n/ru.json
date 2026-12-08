@@ -1,12 +1,10 @@
 {
   "app.name": "KeepIt",
   "app.tagline": "Умный бюджет в Telegram",
-
   "tab.home": "Главная",
   "tab.operations": "Операции",
   "tab.savings": "Копилка",
   "tab.more": "Ещё",
-
   "common.save": "Сохранить",
   "common.cancel": "Отмена",
   "common.delete": "Удалить",
@@ -20,17 +18,19 @@
   "common.next": "Дальше",
   "common.edit": "Изменить",
   "common.loading": "Загрузка…",
-
-  "days": { "one": "день", "few": "дня", "many": "дней", "other": "дня" },
+  "days": {
+    "one": "день",
+    "few": "дня",
+    "many": "дней",
+    "other": "дня"
+  },
   "rel.today": "Сегодня",
   "rel.tomorrow": "Завтра",
   "rel.yesterday": "Вчера",
   "rel.inDays": "Через {n} {days}",
   "rel.daysAgo": "{n} {days} назад",
-
   "acc.wallet": "Кошелёк",
   "acc.savings": "Копилка",
-
   "cat.food": "Еда",
   "cat.lunch": "Обеды",
   "cat.transport": "Транспорт",
@@ -50,7 +50,6 @@
   "cat.allowance": "Карманные",
   "cat.extra": "Доп. доход",
   "cat.debt": "Долги",
-
   "plan.income": "Зарплата пришла?",
   "plan.autosave": "Отложить в копилку",
   "plan.recurring": "Оплатить",
@@ -61,7 +60,6 @@
   "plan.remindTomorrow": "Напомнить завтра",
   "plan.skipMonth": "Пропустить в этом месяце",
   "plan.rememberAmount": "Запомнить новую сумму",
-
   "home.canSpendToday": "Можно потратить сегодня",
   "home.leftToday": "Осталось на сегодня",
   "home.wallet": "На руках",
@@ -74,17 +72,13 @@
   "home.toConfirm": "Нужно подтвердить",
   "home.daysUntilPay": "До выплаты: {n} {days}",
   "home.howCalculated": "Как посчитано?",
-
   "goal.progress": "{saved} из {target}",
   "goal.monthly": "Откладывать по {amount} в месяц",
-
   "warn.goNegative": "В кошельке не хватает денег. Всё равно записать и уйти в минус?",
   "settings.currencyChange": "Сменится только значок валюты, суммы останутся прежними. Продолжить?",
-
   "home.limitToday": "Лимит {amount}",
   "home.recent": "Последние операции",
   "home.empty": "Здесь будут твои операции — нажми ＋",
-
   "tx.expense": "Расход",
   "tx.income": "Доход",
   "tx.transfer": "Перевод",
@@ -102,8 +96,6 @@
   "tx.debtGave": "Дал в долг",
   "tx.debtTook": "Взял в долг",
   "tx.debtRepaid": "Возврат долга",
-  "amount.backspace": "Стереть (удерживай — очистить всё)",
-
   "quick.title": "Быстрые траты",
   "quick.empty": "Открой любую трату и нажми «В быстрые траты» — потом она записывается в один тап.",
   "quick.hint": "Тап — записать, удерживай — другая сумма",
@@ -114,8 +106,6 @@
   "quick.record": "Записать",
   "quick.delete": "Удалить быструю трату",
   "quick.removed": "Быстрая трата удалена",
-
-
   "error.amount_invalid": "Введите сумму больше нуля",
   "error.insufficient_funds": "На счёте недостаточно денег",
   "error.exceeds_goal": "В этой цели столько нет",
@@ -137,9 +127,7 @@
   "error.installments_empty": "Добавьте хотя бы один взнос",
   "error.invalid_type": "Неверный тип",
   "error.unknown": "Что-то пошло не так",
-
   "onb.optional": "необязательно",
-  "onb.enterAmount": "Ввести сумму",
   "onb.clear": "Очистить",
   "onb.dayN": "{n}-го",
   "onb.chooseDay": "Выбрать день",
@@ -222,11 +210,9 @@
   "onb.sum.daily": "Каждый день",
   "onb.sum.savings": "Копилка",
   "onb.sum.hint": "Всё это можно поменять потом. Нажми на строку, чтобы вернуться к шагу.",
-
   "cat.opening": "Стартовый остаток",
   "error.choose": "Выбери один из вариантов",
   "error.days_invalid": "Укажи число дней от 1 до 366",
-
   "home.overToday": "Перерасход сегодня",
   "home.all": "Все",
   "home.upcoming": "Ближайшее",
@@ -242,7 +228,6 @@
   "home.allowanceOver": "Деньги на {n} {days} закончились",
   "home.allowanceOverHint": "Дали ещё? Запиши — и начнём новый период.",
   "home.allowanceNew": "Пришли деньги",
-
   "plan.q.income": "Деньги пришли?",
   "plan.q.pay": "Оплатил?",
   "plan.q.save": "Отложить в копилку?",
@@ -257,7 +242,6 @@
   "plan.snoozed": "Напомню завтра",
   "plan.skipped": "Пропущено в этом периоде",
   "plan.notCome": "Не пришли в этот раз",
-
   "ops.prev": "Предыдущий период",
   "ops.next": "Следующий период",
   "ops.current": "сейчас",
@@ -271,14 +255,12 @@
   "ops.reset": "Сбросить фильтры",
   "ops.nothingFound": "Ничего не нашлось. Попробуй другой запрос или сбрось фильтры.",
   "ops.exported": "Готово: {n} операций в CSV",
-
   "csv.date": "Дата",
   "csv.type": "Тип",
   "csv.amount": "Сумма",
   "csv.category": "Категория",
   "csv.account": "Счёт",
   "csv.note": "Заметка",
-
   "sav.balance": "В копилке",
   "sav.free": "Свободно (не в целях): {amount}",
   "sav.deposit": "Пополнить",
@@ -297,7 +279,6 @@
   "sav.autoNone": "Не настроено. Можно откладывать сумму или процент с каждой выплаты.",
   "sav.history": "История",
   "sav.noHistory": "Здесь будут пополнения и снятия копилки.",
-
   "more.plans": "Планы",
   "more.plansSub": "Доход, платежи, обеды, события — всего {n}",
   "more.debts": "Долги",
@@ -306,7 +287,6 @@
   "more.statsSub": "На что уходят деньги",
   "more.settings": "Настройки",
   "more.settingsSub": "Язык, тема, валюта, резервная копия",
-
   "plans.income": "Доход",
   "plans.addIncome": "Добавить",
   "plans.add": "Добавить",
@@ -350,7 +330,6 @@
   "plans.kind.plannedPayments": "контракт",
   "plans.kind.events": "событие",
   "plans.kind.templates": "быстрая трата",
-
   "debts.add": "Долг",
   "debts.added": "Долг записан",
   "debts.owedToMe": "Мне должны",
@@ -374,14 +353,12 @@
   "debts.writeOff": "Простить / списать остаток",
   "debts.writtenOff": "Списан",
   "debts.editHint": "Изменится и операция в кошельке.",
-
   "stats.empty": "В этом периоде трат пока нет.",
   "stats.rest": "Остальное",
   "stats.more": "За {n} {days} потрачено на {pct}% больше, чем за те же дни прошлого периода",
   "stats.less": "За {n} {days} потрачено на {pct}% меньше, чем за те же дни прошлого периода",
   "stats.compareHint": "Сейчас {now} · тогда {before}",
   "stats.hint": "Возвраты долгов и переводы в копилку — не траты, их здесь нет.",
-
   "settings.cur.UZS": "Узбекский сум",
   "settings.cur.USD": "Доллар США",
   "settings.cur.RUB": "Российский рубль",
@@ -402,9 +379,7 @@
   "settings.feedbackFailed": "Не отправилось: {error}. Текст сохранён — попробуй ещё раз.",
   "settings.feedbackOff": "Отправка заработает после подключения сервера (Фаза 6).",
   "settings.localData": "данные хранятся в Telegram и на этом устройстве",
-
   "error.backup_invalid": "Это не резервная копия KeepIt или файл повреждён",
-
   "home.pillPay": "до зарплаты",
   "home.pillMonth": "до конца месяца",
   "home.ofLimit": "из",
@@ -439,7 +414,7 @@
   "notify.button": "Открыть KeepIt",
   "settings.notify": "Напоминания в Telegram",
   "settings.notifyOn": "Присылать напоминания",
-  "settings.notifyHint": "Утром, около 8:00 по Ташкенту, — напоминания и вопросы; днём — сколько ещё можно сегодня (каждый день в разное время); вечером, около 20:00, — итоги дня. Траты можно писать боту прямо в чат: «обед 35000».",
+  "settings.notifyHint": "Утром, около 8:00 по Ташкенту, — напоминания и вопросы; после обеда, около 14:00, — сколько ещё можно сегодня; вечером, около 20:00, — итоги дня; в понедельник, около 10:00, — отчёт за неделю. Траты можно писать боту прямо в чат: «обед 35000».",
   "settings.notifyOff": "Напоминания заработают после подключения сервера.",
   "settings.notify.salary": "В день зарплаты — спрошу, пришла ли",
   "settings.notify.payments": "Платежи: накануне и вопрос в день оплаты",
@@ -535,6 +510,25 @@
   "home.planRest": "На остальное сегодня",
   "home.weekAvg": "~{amount} в день",
   "home.weekEmpty": "Записывай траты — тут появится твоя неделя",
-  "settings.notify.nudge": "Раз в день — сколько ещё можно сегодня",
-  "settings.notify.over": "Сразу, если вышел за лимит"
+  "settings.notify.nudge": "Каждый день после обеда — сколько ещё можно",
+  "settings.notify.over": "Сразу, если вышел за лимит",
+  "amount.label": "Сумма",
+  "common.close": "Закрыть",
+  "tx.noteExpense": "На что потратил? Например: кофе",
+  "settings.notify.weekly": "Отчёт за неделю по понедельникам",
+  "week.spent": "💸 Потрачено: {amount}",
+  "week.less": "📉 На {amount} меньше, чем неделей раньше",
+  "week.more": "📈 На {amount} больше, чем неделей раньше",
+  "week.top": "Больше всего ушло на:",
+  "week.limit": "🎯 В лимите: {ok} из {days} дн.",
+  "week.saved": "🐷 В копилку: +{amount}",
+  "week.good1": "Кошелёк тобой гордится 😎 Так держать!",
+  "week.good2": "Вот это контроль! Можно выдать себе медаль 🏅",
+  "week.good3": "Деньги слушаются тебя, а не наоборот 👑",
+  "week.mid1": "Неплохо! Ещё чуть-чуть — и кошелёк начнёт улыбаться 🙂",
+  "week.mid2": "Ничья: ты — кошелёк. На этой неделе берём реванш 💪",
+  "week.mid3": "Половина дела сделана, вторая — на этой неделе 🚀",
+  "week.hard1": "Кошелёк просил передать, что ему нужен отпуск 😅 Новая неделя — новый старт!",
+  "week.hard2": "Бывает! Деньги ушли погулять, на этой неделе держим их рядом 🐕",
+  "week.hard3": "Неделя была щедрой 🎢 На этой едем поспокойнее."
 }

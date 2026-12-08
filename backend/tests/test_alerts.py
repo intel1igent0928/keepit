@@ -1,6 +1,7 @@
-"""Фаза 9: предупреждение о превышении лимита, дневное напоминание в разное время, сбои — админу."""
+"""Фаза 9: предупреждение о превышении лимита, сообщение после обеда, отчёт за неделю, сбои — админу."""
 
 import main
+from bot import TEXTS_LUNCH
 from test_api import api, init_data  # noqa: F401 — фикстура и подпись из основных тестов
 from test_bot import CRON, say, sync
 
@@ -47,46 +48,102 @@ def test_chat_expense_over_limit_alerts_but_daily_categories_do_not_count(api, m
     assert len(over) == 1 and "10 000 UZS" in over[0]["text"]
 
 
-# ── Дневное напоминание ───────────────────────────────────────────────────────
-def run_all_slots(client):
-    return [client.get(f"/api/cron/nudge/{s}", headers=CRON).json()["sent"] for s in range(main.NUDGE_SLOTS)]
+# ── Каждый день после обеда ───────────────────────────────────────────────────
+def lunch(client):
+    return client.get("/api/cron/lunch", headers=CRON).json()["sent"]
 
 
-def test_nudge_once_a_day_in_one_slot(api, monkeypatch):
+def test_lunch_once_a_day_with_new_text_each_day(api, monkeypatch):
     client, fake = api
     monkeypatch.setattr(main, "local_today", lambda: TODAY)
     sync(client)
-    assert client.get("/api/cron/nudge/0").status_code == 401
-    sent = run_all_slots(client)
-    assert sum(sent) == 1 and sent.index(1) == main.nudge_slot(42, TODAY)
-    assert sum(run_all_slots(client)) == 0  # повторно в тот же день — нет
-    msg = to_user(fake)[0]
-    assert msg["reply_markup"]["inline_keyboard"][0][0]["web_app"]
-    assert any(tip == msg["text"] for tip in main.TEXTS_NUDGE["ru"])  # приложение сегодня не открывали — совет
+    assert client.get("/api/cron/lunch").status_code == 401
+    assert lunch(client) == 1
+    assert lunch(client) == 0  # повторно в тот же день — нет
+    monkeypatch.setattr(main, "local_today", lambda: "2026-12-05")
+    assert lunch(client) == 1
+    first, second = to_user(fake)
+    assert first["reply_markup"]["inline_keyboard"][0][0]["web_app"]
+    tips = TEXTS_LUNCH["ru"]["tip"]  # приложение сегодня не открывали — совет
+    assert first["text"] in tips and second["text"] in tips and first["text"] != second["text"]
 
 
-def test_nudge_time_differs_between_days():
-    slots = {main.nudge_slot(42, f"2026-12-{d:02d}") for d in range(1, 29)}
-    assert len(slots) > 1
-
-
-def test_nudge_shows_left_today_and_skips_when_over_or_off(api, monkeypatch):
+def test_lunch_shows_left_supports_when_over_and_can_be_off(api, monkeypatch):
     client, fake = api
     monkeypatch.setattr(main, "local_today", lambda: TODAY)
     sync(client, limit={"date": TODAY, "left": 120_000_00, "cats": []})
-    run_all_slots(client)
+    lunch(client)
     assert "120 000 UZS" in to_user(fake)[0]["text"]
 
     monkeypatch.setattr(main, "local_today", lambda: "2026-12-05")
-    sync(client, limit={"date": "2026-12-05", "left": -1_00, "cats": []})
-    before = len(to_user(fake))  # здесь пришло предупреждение о лимите
-    run_all_slots(client)
-    assert len(to_user(fake)) == before  # за лимитом — дневное не шлём
+    sync(client, limit={"date": "2026-12-05", "left": -7_000_00, "cats": []})
+    assert lunch(client) == 1
+    day = main.datetime.fromisoformat("2026-12-05").toordinal()
+    assert to_user(fake)[-1]["text"] == main.lunch_text("ru", "over", day, "7 000 UZS")
 
     monkeypatch.setattr(main, "local_today", lambda: "2026-12-06")
     sync(client, nudge=False)
-    run_all_slots(client)
-    assert len(to_user(fake)) == before
+    assert lunch(client) == 0
+
+
+def test_lunch_texts_exist_in_every_language():
+    for lang in ("ru", "uz", "en"):
+        assert {k: len(v) for k, v in TEXTS_LUNCH[lang].items()} == {k: len(v) for k, v in TEXTS_LUNCH["ru"].items()}
+        assert all("{amount}" in text for text in TEXTS_LUNCH[lang]["left"])
+
+
+# ── Отчёт за неделю ───────────────────────────────────────────────────────────
+MONDAY = "2026-12-07"
+WEEKS = [{"start": "2026-11-30", "text": "Потрачено: 120 000 UZS <еда>"}, {"start": MONDAY, "text": "Новая", "empty": True}]
+
+
+def week(client):
+    return client.get("/api/cron/week", headers=CRON).json()["sent"]
+
+
+def test_week_report_once_with_payments_of_the_new_week(api, monkeypatch):
+    client, fake = api
+    monkeypatch.setattr(main, "local_today", lambda: MONDAY)
+    ask = {"kind": "payment", "amount": "150 000 UZS"}
+    sync(client, weeks=WEEKS, asks=[
+        {"key": "a", "date": "2026-12-09", "title": "Интернет", **ask},
+        {"key": "b", "date": "2026-12-14", "title": "Позже", **ask},
+    ])
+    assert client.get("/api/cron/week").status_code == 401
+    assert week(client) == 1
+    assert week(client) == 0
+    sync(client, weeks=WEEKS)
+    assert week(client) == 0  # новая синхронизация не присылает отчёт второй раз
+    text = to_user(fake)[0]["text"]
+    assert "30.11–06.12" in text and "120 000 UZS &lt;еда&gt;" in text and "Новая" not in text
+    assert "09.12 — Интернет, 150 000 UZS" in text and "Позже" not in text
+
+
+def test_week_report_counts_chat_expenses_not_yet_in_app(api, monkeypatch):
+    client, fake = api
+    monkeypatch.setattr(main, "local_today", lambda: "2026-12-02")
+    say(client, "такси 20к")
+    say(client, "+500000 подработка")
+    monkeypatch.setattr(main, "local_today", lambda: MONDAY)
+    say(client, "обед 35000")  # уже новая неделя
+    fake.sent.clear()
+    assert week(client) == 1
+    text = to_user(fake)[0]["text"]
+    assert "20 000 UZS" in text and "35 000" not in text and "500 000" not in text
+
+
+def test_week_report_without_records_and_turned_off(api, monkeypatch):
+    client, fake = api
+    monkeypatch.setattr(main, "local_today", lambda: MONDAY)
+    sync(client, weekly=False)
+    assert week(client) == 0
+    sync(client, weeks=[{"start": "2026-11-30", "text": "0", "empty": True}])
+    assert week(client) == 1
+    assert "без записей" in to_user(fake)[0]["text"]
+    # Приложение неделю не открывали — не утверждаем, что трат не было.
+    monkeypatch.setattr(main, "local_today", lambda: "2026-12-14")
+    assert week(client) == 1
+    assert "новая неделя" in to_user(fake)[1]["text"] and "без записей" not in to_user(fake)[1]["text"]
 
 
 # ── Сбои — админу ─────────────────────────────────────────────────────────────

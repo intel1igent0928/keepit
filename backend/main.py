@@ -6,7 +6,9 @@
                           и готовую сводку дня (тексты собирает приложение на языке пользователя);
   • /api/inbox(/ack)    — приложение забирает то, что пользователь сделал в чате, и подтверждает получение;
   • /api/cron           — утром (Vercel Cron): напоминания и вопросы с кнопками;
+  • /api/cron/lunch     — каждый день после обеда: «можно ещё …» или шуточный совет записать траты;
   • /api/cron/evening   — вечером: «Итоги дня» или «сегодня ничего не записано»;
+  • /api/cron/week      — в понедельник утром: итоги прошлой недели и платежи этой;
   • /webhook            — обновления от Telegram (только с секретным заголовком):
                           /start, /help, траты текстом («обед 50 тыс»), кнопки под сообщениями, ответ админа;
   • /health             — проверка, что сервис жив.
@@ -38,7 +40,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from bot import TEXTS_NUDGE, category_name, fmt_money, parse_expense, pick_lang, tr
+from bot import category_name, fmt_money, lunch_text, parse_expense, pick_lang, tr
 from security import InvalidInitData, esc, verify_init_data
 from store import USERS_KEY, Store, inbox_key, make_store, reminders_key
 
@@ -282,6 +284,13 @@ class Digest(BaseModel):
     empty: bool = False  # сегодня ничего не записано
 
 
+class Week(BaseModel):
+    """Итоги недели (пн–вс), собранные приложением. start — понедельник."""
+    start: str = Field(pattern=DATE)
+    text: str = Field(min_length=1, max_length=1500)
+    empty: bool = False
+
+
 class RemindersIn(BaseModel):
     enabled: bool = True
     title: str = Field(default="KeepIt", max_length=80)
@@ -293,7 +302,9 @@ class RemindersIn(BaseModel):
     digest: Digest | None = None
     evening: bool = True
     limit: Limit | None = None
-    nudge: bool = True  # раз в день, в разное время: «сегодня можно ещё …» / «запиши траты»
+    nudge: bool = True  # каждый день после обеда: «сегодня можно ещё …» / «запиши траты»
+    weekly: bool = True
+    weeks: list[Week] = Field(default_factory=list, max_length=3)  # прошлая и текущая недели
 
 
 class Limit(BaseModel):
@@ -378,11 +389,14 @@ async def save_reminders(body: RemindersIn, user: User):
         "evening": body.evening,
         "limit": body.limit.model_dump() if body.limit else None,
         "nudge": body.nudge,
+        "weekly": body.weekly,
+        "weeks": [w.model_dump() for w in body.weeks],
         "sent": old.get("sent", []),  # ключи уже отправленных — чтобы не повторяться
         "asked": old.get("asked", []),
         "evening_sent": old.get("evening_sent"),
         "over_alert": old.get("over_alert"),
         "nudge_sent": old.get("nudge_sent"),
+        "week_sent": old.get("week_sent"),
     }
     await store.set_json(key, data)
     await store.add_member(USERS_KEY, str(user["id"]))
@@ -501,43 +515,27 @@ async def cron_evening(authorization: Annotated[str, Header()] = ""):
     return {"ok": True, "date": today, "sent": sent_to, "failed": failed}
 
 
-# ── Бот напоминает о себе раз в день, каждый день в разное время ─────────────
-# Vercel на бесплатном тарифе запускает каждое расписание раз в день (в пределах часа), поэтому
-# в vercel.json четыре дневных запуска — 11, 13, 15 и 17 часов по Ташкенту. Каждому человеку каждый день
-# достаётся один из них (по хэшу id и даты) — так время каждый день разное, а сообщение одно.
-NUDGE_SLOTS = 4
-
-
-def nudge_slot(user_id: int | str, today: str) -> int:
-    return int(hashlib.sha256(f"{user_id}:{today}".encode()).hexdigest(), 16) % NUDGE_SLOTS
-
-
-@app.get("/api/cron/nudge/{slot}")
-async def cron_nudge(slot: int, authorization: Annotated[str, Header()] = ""):
-    """Днём: «Сегодня можно ещё 120 000» (если приложение сегодня открывали) или короткий совет записать траты.
-    Кто уже за лимитом — не трогаем: ему пришло предупреждение."""
+# ── Каждый день после обеда ───────────────────────────────────────────────────
+@app.get("/api/cron/lunch")
+async def cron_lunch(authorization: Annotated[str, Header()] = ""):
+    """«Сегодня можно ещё 120 000», если приложение сегодня открывали; иначе — короткий совет записать траты.
+    Кто уже за лимитом, получает поддержку, а не цифру «можно ещё». Тексты меняются каждый день."""
     require_cron(authorization)
     await check_webhook()
     today = local_today()
+    day_number = datetime.fromisoformat(today).toordinal()
     sent_to = 0
     errors: list[str] = []
     members = await store.members(USERS_KEY)
     for member in members:
-        if nudge_slot(member, today) != slot % NUDGE_SLOTS:
-            continue
         key = reminders_key(int(member))
         data = await store.get_json(key)
         if not data or not data.get("nudge", True) or data.get("nudge_sent") == today:
             continue
         lang = data.get("lang", "ru")
         left = left_today(data, await store.get_json(inbox_key(member)) or {}, today)
-        if left is not None and left < 0:
-            continue
-        if left is not None:
-            text = tr(lang, "nudge_left", amount=fmt_money(left / 100, data.get("currency", "UZS")))
-        else:
-            tips = TEXTS_NUDGE[lang] if lang in TEXTS_NUDGE else TEXTS_NUDGE["ru"]
-            text = tips[datetime.fromisoformat(today).toordinal() % len(tips)]
+        kind = "left" if left and left > 0 else "over" if left and left < 0 else "tip"  # ровно 0 — тоже просто совет
+        text = lunch_text(lang, kind, day_number, fmt_money(abs(left or 0) / 100, data.get("currency", "UZS")))
         try:
             await telegram.send_message(data["chat_id"], text, open_app_button(tr(lang, "open")))
             data["nudge_sent"] = today
@@ -546,8 +544,64 @@ async def cron_nudge(slot: int, authorization: Annotated[str, Header()] = ""):
         except TelegramError as exc:
             if not exc.user_gone:
                 errors.append(str(exc))
-    await report_failures("днём", errors, len(members))
-    return {"ok": True, "date": today, "slot": slot, "sent": sent_to}
+    await report_failures("после обеда", errors, len(members))
+    return {"ok": True, "date": today, "sent": sent_to}
+
+
+# ── Отчёт за неделю ───────────────────────────────────────────────────────────
+def week_message(data: dict, inbox: dict, today: str) -> tuple[str, str]:
+    """Отчёт за прошлую неделю (пн–вс) и её начало. Основное собрало приложение; здесь добавляем траты
+    из чата, которые оно ещё не забрало, и напоминание о платежах наступившей недели."""
+    lang, currency = data.get("lang", "ru"), data.get("currency", "UZS")
+    now = datetime.fromisoformat(today).date()
+    monday = now - timedelta(days=now.weekday())
+    start, end = monday - timedelta(days=7), monday - timedelta(days=1)
+    week = next((w for w in data.get("weeks") or [] if w["start"] == start.isoformat()), None)
+    chat = sum(
+        i["tx"]["amount"] for i in inbox.get("items", [])
+        if i.get("type") == "add" and i["tx"]["type"] == "expense" and start.isoformat() <= i["tx"]["date"] <= end.isoformat()
+    )
+    parts = [tr(lang, "week_title", dates=f"{start:%d.%m}–{end:%d.%m}")]
+    if week and not week["empty"]:
+        parts.append(esc(week["text"]))
+    elif not chat:
+        parts.append(tr(lang, "week_empty" if week else "week_unknown"))
+    if chat:
+        parts.append(tr(lang, "week_chat", amount=fmt_money(chat / 100, currency)))
+    sunday = (monday + timedelta(days=6)).isoformat()
+    soon = [a for a in data.get("asks", []) if a["kind"] == "payment" and today <= a["date"] <= sunday]
+    if soon:
+        lines = [f"• {a['date'][8:]}.{a['date'][5:7]} — {esc(a['title'])}, {esc(a['amount'])}" for a in soon[:8]]
+        parts.append("\n".join([tr(lang, "week_soon"), *lines]))
+    return "\n\n".join(parts), start.isoformat()
+
+
+@app.get("/api/cron/week")
+async def cron_week(authorization: Annotated[str, Header()] = ""):
+    """Понедельник утром: итоги прошлой недели. Одна неделя — одно сообщение, даже если запуск повторится."""
+    require_cron(authorization)
+    today = local_today()
+    sent_to = 0
+    errors: list[str] = []
+    members = await store.members(USERS_KEY)
+    for member in members:
+        key = reminders_key(int(member))
+        data = await store.get_json(key)
+        if not data or not data.get("weekly", True):
+            continue
+        text, start = week_message(data, await store.get_json(inbox_key(member)) or {}, today)
+        if data.get("week_sent") == start:
+            continue
+        try:
+            await telegram.send_message(data["chat_id"], text, open_app_button(tr(data.get("lang", "ru"), "open")))
+            data["week_sent"] = start
+            await store.set_json(key, data)
+            sent_to += 1
+        except TelegramError as exc:
+            if not exc.user_gone:
+                errors.append(str(exc))
+    await report_failures("за неделю", errors, len(members))
+    return {"ok": True, "date": today, "sent": sent_to}
 
 
 # ── Входящие из чата для приложения ───────────────────────────────────────────

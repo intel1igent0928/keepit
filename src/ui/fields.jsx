@@ -1,50 +1,47 @@
 import { useState } from 'react';
 import { useStore } from '../store/hooks.js';
-import { formatMoney } from '../domain/money.js';
-import { AmountSheet } from './AmountSheet.jsx';
+import { inputFromMinor, inputToMinor } from './amountInput.js';
+import { useAmountInput } from './AmountInput.jsx';
 import { Sheet } from './Sheet.jsx';
 import { useT } from './hooks.js';
 import { Glyph } from './glyphs.jsx';
 import { dateLocale } from './txView.js';
 
 /**
- * Поле «Сумма»: показывает введённое или подсказку, тап — окно с клавиатурой (3.1).
+ * Поле «Сумма»: нажал — вышла цифровая клавиатура телефона, печатаешь прямо в поле.
  * Пусто = «не указано» (null), никаких значений по умолчанию (4.9).
  */
-export function AmountField({ label, value, onChange, currency: currencyProp, hint, tone = 'income', optional = false }) {
+export function AmountField({ label, value, onChange, currency: currencyProp, hint, optional = false }) {
   const t = useT();
   const settings = useStore((s) => s.settings);
   const currency = currencyProp || settings.currency;
-  const [open, setOpen] = useState(false);
-  const has = value != null;
+  // Своё состояние нужно для недописанного («12,»); если сумму поменяли снаружи — показываем новую.
+  const [typed, setTyped] = useState(() => inputFromMinor(value || 0, currency));
+  const shown = inputToMinor(typed) === (value || 0) ? typed : inputFromMinor(value || 0, currency);
+  const { text, inputProps } = useAmountInput({
+    value: shown,
+    currency,
+    lang: settings.lang,
+    onChange: (next) => {
+      setTyped(next);
+      onChange(inputToMinor(next) || null);
+    },
+  });
   return (
     <div className="field">
       {label && <div className="field-label">{label}{optional && <span className="field-opt"> · {t('onb.optional')}</span>}</div>}
       <div className="field-row">
-        <button type="button" className={`field-btn${has ? '' : ' empty'}`} onClick={() => setOpen(true)}>
-          {has ? formatMoney(value, currency, settings.lang) : t('onb.enterAmount')}
-        </button>
-        {has && (
-          <button type="button" className="field-clear" aria-label={t('onb.clear')} onClick={() => onChange(null)}>
+        <label className="money-field">
+          <input {...inputProps} aria-label={label || t('amount.label')} />
+          <span className="money-cur">{currency}</span>
+        </label>
+        {text && (
+          <button type="button" className="field-clear" aria-label={t('onb.clear')} onClick={() => { setTyped(inputFromMinor(0, currency)); onChange(null); }}>
             <Glyph name="close" />
           </button>
         )}
       </div>
       {hint && <div className="field-hint">{hint}</div>}
-      {open && (
-        <AmountSheet
-          title={label}
-          initial={value || 0}
-          tone={tone}
-          currency={currency}
-          confirmText={t('common.done')}
-          onConfirm={(minor) => {
-            onChange(minor);
-            setOpen(false);
-          }}
-          onClose={() => setOpen(false)}
-        />
-      )}
     </div>
   );
 }

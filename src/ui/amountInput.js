@@ -1,7 +1,7 @@
 import { CURRENCIES, SCALE, localeFor, toMinor } from '../domain/money.js';
 
 /**
- * Состояние поля «Сумма» на своей клавиатуре.
+ * Состояние поля «Сумма». Набирают обычной клавиатурой телефона, здесь — разбор и пробелы между тысячами.
  *   int   — цифры целой части ('1250000')
  *   frac  — null (запятой нет) | '' | '5' | '50' — копейки, только для USD/RUB
  *   fresh — сумма подставлена заранее (план, шаблон): первая цифра заменяет её, а не дописывается
@@ -27,30 +27,58 @@ export function inputToMinor({ int, frac }) {
   return whole * SCALE + cents;
 }
 
-/** key: '0'…'9' | '000' | 'sep' | 'back' | 'clear' */
-export function pressKey(input, key, currency = 'UZS') {
-  if (key === 'clear') return EMPTY;
-  const base = input.fresh && key !== 'back' ? EMPTY : { ...input, fresh: false };
-  const { int, frac } = base;
+export const isEmptyInput = ({ int, frac }) => int === '' && frac == null;
 
-  if (key === 'back') {
-    if (frac != null) return { int, frac: frac.length ? frac.slice(0, -1) : null, fresh: false };
-    return { int: int.slice(0, -1), frac: null, fresh: false };
+/**
+ * Текст поля → сумма. Точка и запятая — дробная часть только там, где есть копейки; в остальных
+ * случаях это разделители тысяч. Вставка из буфера («50 000.00») разбирается отдельно: две цифры
+ * после последнего знака — копейки.
+ */
+export function parseAmountText(text, currency = 'UZS', lang = 'ru', { paste = false } = {}) {
+  const s = String(text).replace(/[^\d.,]/g, '');
+  const { group, decimal } = separators(lang);
+  let cut = -1;
+  if (paste) cut = s.search(/[.,]\d{1,2}$/);
+  else if (hasCents(currency)) {
+    cut = /[.,]/.test(group) ? s.indexOf(decimal) : s.search(/[.,]/);
+    if (cut < 0 && /[.,]$/.test(s)) cut = s.length - 1; // на клавиатуре телефона может быть только «другой» знак
   }
-  if (key === 'sep') {
-    if (!hasCents(currency) || frac != null) return base;
-    return { int: int || '0', frac: '', fresh: false };
-  }
-  if (!/^\d$|^000$/.test(key)) return base;
+  const digits = (v) => v.replace(/\D/g, '');
+  const int = digits(cut < 0 ? s : s.slice(0, cut)).replace(/^0+(?=\d)/, '').slice(0, MAX_INT_DIGITS);
+  const frac = hasCents(currency) && cut >= 0 ? digits(s.slice(cut + 1)).slice(0, fraction(currency)) : null;
+  if (!int && frac == null) return EMPTY;
+  return { int: int || '0', frac, fresh: false };
+}
 
-  if (frac != null) {
-    if (key.length > 1 || frac.length >= fraction(currency)) return base;
-    return { int, frac: frac + key, fresh: false };
+/** Только то, что набрал человек: цифры (пробелы между тысячами не считаются). */
+export const significant = (text) => text.replace(/\D/g, '');
+
+/** Место курсора в новом тексте: после стольких же знаков, сколько было до него. */
+export function caretAt(text, { digits, afterDecimal }) {
+  let pos = 0;
+  for (let left = digits; pos < text.length && left > 0; pos++) if (/\d/.test(text[pos])) left--;
+  return afterDecimal && pos < text.length ? pos + 1 : pos;
+}
+
+/**
+ * Одна правка в поле. Стёрли пробел между тысячами — стираем цифру перед ним, иначе ⌫ «не работает».
+ */
+export function editAmount({ before, beforeText, text, caret, inputType, currency, lang }) {
+  let head = text.slice(0, caret);
+  const tail = text.slice(caret);
+  let value = parseAmountText(text, currency, lang, { paste: inputType === 'insertFromPaste' });
+  const same = value.int === before.int && value.frac === before.frac;
+  if (same && inputType === 'deleteContentBackward' && text.length < beforeText.length) {
+    head = head.replace(/\d(?=\D*$)/, '');
+    value = parseAmountText(head + tail, currency, lang);
   }
-  if (key === '000' && (int === '' || int === '0')) return base;
-  const next = (int + key).replace(/^0+(?=\d)/, '');
-  if (next.length > MAX_INT_DIGITS) return base;
-  return { int: next, frac: null, fresh: false };
+  return { value, caret: { digits: significant(head).length, afterDecimal: value.frac != null && /[.,]$/.test(head) } };
+}
+
+/** «000»: 25 → 25 000. */
+export function addThousand(input) {
+  if (!Number(input.int) || input.frac != null || input.int.length + 3 > MAX_INT_DIGITS) return input;
+  return { int: `${input.int}000`, frac: null, fresh: false };
 }
 
 /** Быстрые кнопки «+10K»: прибавляют к тому, что набрано. */
@@ -71,8 +99,6 @@ function separators(lang) {
     decimal: parts.find((p) => p.type === 'decimal')?.value ?? ',',
   };
 }
-
-export const decimalSeparator = (lang) => separators(lang).decimal;
 
 /** «1250000» → «1 250 000»; с копейками — «12,5» (запятая или точка — по языку). */
 export function formatInput({ int, frac }, lang = 'ru') {

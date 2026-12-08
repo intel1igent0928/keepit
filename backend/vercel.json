@@ -17,20 +17,12 @@
       "schedule": "0 3 * * *"
     },
     {
-      "path": "/api/cron/nudge/0",
-      "schedule": "0 6 * * *"
+      "path": "/api/cron/week",
+      "schedule": "0 5 * * 1"
     },
     {
-      "path": "/api/cron/nudge/1",
-      "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/nudge/2",
-      "schedule": "0 10 * * *"
-    },
-    {
-      "path": "/api/cron/nudge/3",
-      "schedule": "0 12 * * *"
+      "path": "/api/cron/lunch",
+      "schedule": "0 9 * * *"
     },
     {
       "path": "/api/cron/evening",

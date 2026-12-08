@@ -184,39 +184,109 @@ TEXTS["ru"].update({
     "over_alert": ("⚠️ <b>Лимит на сегодня превышен</b>\n"
                    "Уже <b>{amount}</b> сверх лимита. Завтра можно будет потратить чуть меньше — "
                    "лучше сегодня больше не тратить."),
-    "nudge_left": "💸 Сегодня можно потратить ещё <b>{amount}</b>.\nБыли траты? Напиши сюда, например: <code>такси 20к</code>",
+    "week_title": "📊 <b>Итоги недели</b> · {dates}",
+    "week_chat": "✍️ Ещё из чата (открой приложение, чтобы добавить): {amount}",
+    "week_soon": "🔔 <b>На этой неделе платежи:</b>",
+    "week_empty": ("Прошлая неделя прошла без записей 🕵️ Либо ты ничего не тратил, либо деньги умеют прятаться.\n"
+                   "Давай на этой их поймаем: пиши траты прямо сюда, например <code>обед 35000</code>"),
+    "week_unknown": "Началась новая неделя 🚀 Загляни в KeepIt — посчитаю, сколько можно тратить каждый день.",
 })
 TEXTS["uz"].update({
     "over_alert": ("⚠️ <b>Bugungi limit oshib ketdi</b>\n"
                    "Limitdan <b>{amount}</b> ortiq sarflandi. Ertangi limit biroz kamayadi — "
                    "bugun boshqa sarflamaslikka harakat qiling."),
-    "nudge_left": "💸 Bugun yana <b>{amount}</b> sarflash mumkin.\nXarajatlar bo'ldimi? Shu yerga yozing, masalan: <code>taksi 20k</code>",
+    "week_title": "📊 <b>Hafta yakuni</b> · {dates}",
+    "week_chat": "✍️ Chatdan yana (qo'shish uchun ilovani oching): {amount}",
+    "week_soon": "🔔 <b>Bu haftadagi to'lovlar:</b>",
+    "week_empty": ("O'tgan hafta yozuvlarsiz o'tdi 🕵️ Yo hech narsa sarflamadingiz, yo pullar yashirinishni biladi.\n"
+                   "Bu hafta ularni tutamiz: xarajatlarni shu yerga yozing, masalan <code>tushlik 35000</code>"),
+    "week_unknown": "Yangi hafta boshlandi 🚀 KeepIt'ga kiring — har kuni qancha sarflash mumkinligini hisoblayman.",
 })
 TEXTS["en"].update({
     "over_alert": ("⚠️ <b>Today's limit is exceeded</b>\n"
                    "You're <b>{amount}</b> over. Tomorrow's limit will be a bit smaller — "
                    "better not to spend more today."),
-    "nudge_left": "💸 You can still spend <b>{amount}</b> today.\nAny expenses? Write here, e.g.: <code>taxi 20k</code>",
+    "week_title": "📊 <b>Your week</b> · {dates}",
+    "week_chat": "✍️ Plus from the chat (open the app to add): {amount}",
+    "week_soon": "🔔 <b>Payments this week:</b>",
+    "week_empty": ("Last week has no records 🕵️ Either you spent nothing, or the money is good at hiding.\n"
+                   "Let's catch it this week: write expenses right here, e.g. <code>lunch 35000</code>"),
+    "week_unknown": "A new week has started 🚀 Open KeepIt and I'll work out how much you can spend each day.",
 })
 
-# Дневное напоминание, когда приложение сегодня не открывали: каждый день другой текст.
-TEXTS_NUDGE = {
-    "ru": [
-        "👋 Как день? Если были траты — напиши сюда, например: <code>обед 35 тыс</code>",
-        "📊 Загляни в KeepIt — там видно, сколько можно потратить сегодня.",
-        "✍️ Пара секунд: запиши сегодняшние траты, чтобы лимит был точным. Например: <code>такси 20к</code>",
-    ],
-    "uz": [
-        "👋 Kuningiz qanday? Xarajatlar bo'lsa — shu yerga yozing, masalan: <code>tushlik 35 ming</code>",
-        "📊 KeepIt'ga qarang — bugun qancha sarflash mumkinligi ko'rinadi.",
-        "✍️ Bir necha soniya: limit aniq bo'lishi uchun bugungi xarajatlarni yozing. Masalan: <code>taksi 20k</code>",
-    ],
-    "en": [
-        "👋 How's your day? Any expenses — write them here, e.g.: <code>lunch 35k</code>",
-        "📊 Take a look at KeepIt — it shows how much you can spend today.",
-        "✍️ A few seconds: log today's expenses so your limit stays accurate. E.g.: <code>taxi 20k</code>",
-    ],
+# Сообщение после обеда — каждый день другое:
+#   left — известно, сколько можно ещё сегодня; over — уже за лимитом; tip — приложение сегодня не открывали.
+TEXTS_LUNCH = {
+    "ru": {
+        "left": [
+            "🍽 Обед позади, а у тебя ещё <b>{amount}</b> на сегодня. Распорядись с умом 😎",
+            "💸 Середина дня, счёт такой: можно ещё <b>{amount}</b>.\nОбед записал? Если нет — напиши сюда: <code>обед 35000</code>",
+            "☕️ До вечера можно потратить ещё <b>{amount}</b>. На кофе точно хватит?",
+            "🧮 Посчитал за тебя: осталось <b>{amount}</b> на сегодня. Не благодари.",
+            "🛡 <b>{amount}</b> — твой запас до конца дня. Не потратишь — завтра будет больше.",
+        ],
+        "over": [
+            "🙈 Лимит на сегодня уже закончился. До вечера играем в «ничего не покупаем»?",
+            "🧘 Сегодня уже сверх лимита на <b>{amount}</b>. Ничего страшного: остаток дня отдыхаем от покупок.",
+            "🚦 Кошелёк включил красный свет. Завтра снова будет зелёный!",
+        ],
+        "tip": [
+            "🍽 Как обед? Запиши, пока не забыл: <code>обед 35 тыс</code>",
+            "👀 Деньги сегодня куда-нибудь убегали? Напиши сюда, например: <code>такси 20к</code>",
+            "⏱ Пять секунд — и траты под контролем: <code>кофе 15к</code>",
+            "📊 Загляни в KeepIt — покажу, сколько можно потратить до вечера.",
+            "🕵️ Расследование дня: куда делись деньги за обед? Жду показания: <code>обед 35000</code>",
+        ],
+    },
+    "uz": {
+        "left": [
+            "🍽 Tushlik o'tdi, bugunga yana <b>{amount}</b> bor. Aql bilan sarflang 😎",
+            "💸 Kun yarmi, hisob shunday: yana <b>{amount}</b> mumkin.\nTushlikni yozdingizmi? Shu yerga yozing: <code>tushlik 35000</code>",
+            "☕️ Kechgacha yana <b>{amount}</b> sarflash mumkin. Qahvaga yetadimi?",
+            "🧮 Siz uchun hisobladim: bugunga <b>{amount}</b> qoldi.",
+            "🛡 <b>{amount}</b> — kun oxirigacha zaxirangiz. Sarflamasangiz, ertaga ko'proq bo'ladi.",
+        ],
+        "over": [
+            "🙈 Bugungi limit tugadi. Kechgacha «hech narsa olmaymiz» o'ynaymizmi?",
+            "🧘 Bugun limitdan <b>{amount}</b> ortiq. Hechqisi yo'q: kun oxirigacha xariddan dam olamiz.",
+            "🚦 Hamyon qizil chiroqni yoqdi. Ertaga yana yashil bo'ladi!",
+        ],
+        "tip": [
+            "🍽 Tushlik qanday bo'ldi? Unutmasdan yozib qo'ying: <code>tushlik 35 ming</code>",
+            "👀 Bugun pullar qayergadir qochdimi? Shu yerga yozing, masalan: <code>taksi 20k</code>",
+            "⏱ Besh soniya — va xarajatlar nazoratda: <code>qahva 15k</code>",
+            "📊 KeepIt'ga qarang — kechgacha qancha sarflash mumkinligini ko'rsataman.",
+            "🕵️ Kun tergovi: tushlik puli qayerga ketdi? Javob kutaman: <code>tushlik 35000</code>",
+        ],
+    },
+    "en": {
+        "left": [
+            "🍽 Lunch is over and you still have <b>{amount}</b> for today. Spend it wisely 😎",
+            "💸 Half-time score: you can still spend <b>{amount}</b>.\nLogged your lunch? If not, write here: <code>lunch 35000</code>",
+            "☕️ You have <b>{amount}</b> left until tonight. Enough for a coffee?",
+            "🧮 I did the maths for you: <b>{amount}</b> left for today. You're welcome.",
+            "🛡 <b>{amount}</b> is your reserve for the rest of the day. Don't spend it and tomorrow gets bigger.",
+        ],
+        "over": [
+            "🙈 Today's limit is gone. Shall we play “buy nothing” until tonight?",
+            "🧘 You're <b>{amount}</b> over today. No big deal: take a break from shopping for the rest of the day.",
+            "🚦 Your wallet has switched to red. It'll be green again tomorrow!",
+        ],
+        "tip": [
+            "🍽 How was lunch? Log it before you forget: <code>lunch 35k</code>",
+            "👀 Did any money run away today? Write here, e.g.: <code>taxi 20k</code>",
+            "⏱ Five seconds and your spending is under control: <code>coffee 15k</code>",
+            "📊 Take a look at KeepIt — I'll show how much you can spend until tonight.",
+            "🕵️ Case of the day: where did the lunch money go? Awaiting your statement: <code>lunch 35000</code>",
+        ],
+    },
 }
+
+
+def lunch_text(lang: str, kind: str, day_number: int, amount: str = "") -> str:
+    """Каждый день следующий текст из списка — два дня подряд одно и то же не приходит."""
+    variants = TEXTS_LUNCH.get(lang, TEXTS_LUNCH["ru"])[kind]
+    return variants[day_number % len(variants)].replace("{amount}", amount)
 
 
 def pick_lang(code: str | None) -> str:

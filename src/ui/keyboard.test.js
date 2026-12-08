@@ -85,14 +85,14 @@ describe('клавиатура не закрывает поле', () => {
     const sheet = { getBoundingClientRect: () => ({ top: 100, height: 400 }), scrollBy: vi.fn() };
     const input = Object.assign(fakeInput(win.document), {
       closest: () => sheet,
-      getBoundingClientRect: () => ({ top: 430, height: 40 }),
+      getBoundingClientRect: () => ({ top: 480, height: 40 }),
     });
     win.document.activeElement = input;
     const focus = new Event('focusin');
     Object.defineProperty(focus, 'target', { value: input });
     win.document.dispatchEvent(focus);
     vi.advanceTimersByTime(400);
-    expect(sheet.scrollBy).toHaveBeenCalledWith({ top: 150, behavior: 'smooth' });
+    expect(sheet.scrollBy).toHaveBeenCalledWith({ top: 36, behavior: 'smooth' });
     expect(input.scrollIntoView).not.toHaveBeenCalled();
 
     // Клавиатура выехала позже — поле показываем ещё раз, уже по новой высоте листа.
@@ -105,8 +105,8 @@ describe('клавиатура не закрывает поле', () => {
   });
 });
 
-describe('на экране одна клавиатура', () => {
-  it('курсор в поле — typing; нажали на сумму — клавиатура убрана, лист сразу опускается', () => {
+describe('убрать клавиатуру', () => {
+  it('курсор в поле — typing; «Готово» — клавиатура убрана, лист сразу опускается', () => {
     vi.useFakeTimers();
     const win = fakeWindow();
     const doc = win.document;

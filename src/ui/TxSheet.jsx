@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useActions, useStore } from '../store/hooks.js';
 import { categoriesFor, templateFromTransaction } from '../domain/categories.js';
 import { categoryIcon, Glyph, IconTile } from './glyphs.jsx';
@@ -8,7 +8,7 @@ import { accountName, categoryName } from '../i18n/index.js';
 import { confirmDialog, haptic } from '../telegram/tg.js';
 import { inputToMinor } from './amountInput.js';
 import { checkDraft, dateChoice, draftFromTx, draftToInput, flipTransfer, newDraft, withType } from './draft.js';
-import { AmountDisplay, Keypad } from './AmountPad.jsx';
+import { AmountInput, QuickAmounts } from './AmountInput.jsx';
 import { Sheet } from './Sheet.jsx';
 import { useToast } from './Toast.jsx';
 import { useGuard, useMainButton, useT } from './hooks.js';
@@ -33,7 +33,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
   // extra — подстановки для новой операции: «Пополнить копилку» (перевод в цель), «Пришли деньги» (доход) и т. п.
   const [draft, setDraft] = useState(() => (tx ? draftFromTx(state, tx) : { ...newDraft(state, { type: initialType, todayIso: today }), ...extra }));
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
-  const updateAmount = useCallback((fn) => setDraft((d) => ({ ...d, amount: fn(d.amount) })), []);
+  const setAmount = (amount) => set({ amount });
   const minor = inputToMinor(draft.amount);
   const locked = Boolean(draft.debtId); // операции долга меняются на экране долгов (Фаза 5)
   const acc = (id) => state.accounts.find((a) => a.id === id);
@@ -88,7 +88,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
   const day = dateChoice(draft.date, today);
 
   return (
-    <Sheet label={draft.editing ? t('tx.editTitle') : t('tx.newTitle')} title={draft.editing ? t('tx.editTitle') : null} onClose={onClose}>
+    <Sheet title={draft.editing ? t('tx.editTitle') : t('tx.newTitle')} onClose={onClose}>
       {!draft.editing && (
         <div className="segmented" role="tablist">
           {TYPES.map((type) => (
@@ -106,7 +106,18 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
         </div>
       )}
 
-      <AmountDisplay value={draft.amount} currency={currency} lang={lang} tone={draft.type} sign={SIGN[draft.type]} />
+      <AmountInput value={draft.amount} onChange={setAmount} currency={currency} lang={lang} tone={draft.type} sign={SIGN[draft.type]} readOnly={locked} onEnter={save} />
+      {!locked && <QuickAmounts value={draft.amount} onChange={setAmount} currency={currency} lang={lang} />}
+
+      <input
+        className="note-input"
+        type="text"
+        value={draft.note}
+        maxLength={80}
+        placeholder={t(draft.type === 'expense' ? 'tx.noteExpense' : 'tx.notePlaceholder')}
+        onChange={(e) => set({ note: e.target.value })}
+        enterKeyHint="done"
+      />
 
       {locked && <p className="sheet-sub">{t('tx.debtLocked')}</p>}
 
@@ -184,18 +195,6 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
           </button>
         )}
       </div>
-
-      <input
-        className="note-input"
-        type="text"
-        value={draft.note}
-        maxLength={80}
-        placeholder={t('tx.notePlaceholder')}
-        onChange={(e) => set({ note: e.target.value })}
-        enterKeyHint={minor > 0 ? 'done' : 'next'}
-      />
-
-      {!locked && <Keypad onChange={updateAmount} currency={currency} lang={lang} onEnter={save} />}
 
       {draft.editing && (
         <div className="sheet-actions">

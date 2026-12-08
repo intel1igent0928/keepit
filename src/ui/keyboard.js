@@ -8,14 +8,20 @@
  *
  * Плюс: поле, на которое нажали, прокручиваем в середину видимой части — и в листе, и на странице.
  *
- * Клавиатура на экране всегда одна. Пока человек пишет текст, на <html> стоит класс typing — своя
- * цифровая клавиатура спрятана. Нажал на сумму — hideKeyboard() убирает системную, и цифры возвращаются.
+ * Пока человек печатает, на <html> стоит класс typing: крестик листа превращается в «Готово»
+ * (у цифровой клавиатуры iPhone своей кнопки «Готово» нет).
  */
 
 const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=file]), textarea, [contenteditable="true"]';
 
+/** Шапка листа прилипает к верху: поле под ней не считается видимым. */
+const SHEET_HEAD = 64;
+
 /** Поле, для которого телефон открывает клавиатуру с буквами или цифрами. */
 export const isTextField = (el) => Boolean(el?.matches?.(FIELD));
+
+/** Клавиатура выезжает на экран (телефон, планшет), а не стоит на столе. */
+export const hasTouchKeyboard = () => Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches);
 
 /** Убрать системную клавиатуру. true — она была открыта (курсор стоял в поле). */
 export function hideKeyboard(doc = globalThis.document) {
@@ -64,7 +70,11 @@ export function startKeyboardInset(win = globalThis) {
     if (sheet) {
       const box = sheet.getBoundingClientRect();
       const field = el.getBoundingClientRect();
-      sheet.scrollBy({ top: field.top + field.height / 2 - (box.top + box.height / 2), behavior: 'smooth' });
+      const top = box.top + SHEET_HEAD;
+      const bottom = box.top + box.height - 16;
+      // Поле и так видно — ничего не двигаем.
+      if (field.top < top) sheet.scrollBy({ top: field.top - top, behavior: 'smooth' });
+      else if (field.top + field.height > bottom) sheet.scrollBy({ top: field.top + field.height - bottom, behavior: 'smooth' });
       return;
     }
     el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });

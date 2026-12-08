@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/hooks.js';
 import { inputFromMinor, inputToMinor } from './amountInput.js';
-import { AmountDisplay, Keypad } from './AmountPad.jsx';
+import { AmountInput, QuickAmounts } from './AmountInput.jsx';
 import { Sheet } from './Sheet.jsx';
 import { useGuard, useMainButton } from './hooks.js';
 
@@ -25,9 +25,9 @@ export function AmountSheet({ title, subtitle, initial = 0, confirmText, onConfi
   return (
     <Sheet title={title} onClose={onClose}>
       {subtitle && <p className="sheet-sub">{subtitle}</p>}
-      <AmountDisplay value={value} currency={currency} lang={lang} tone={tone} />
+      <AmountInput value={value} onChange={setValue} currency={currency} lang={lang} tone={tone} onEnter={submit} />
+      <QuickAmounts value={value} onChange={setValue} currency={currency} lang={lang} />
       {children}
-      <Keypad onChange={setValue} currency={currency} lang={lang} onEnter={submit} />
       {!native && (
         <button type="button" className="btn primary block" disabled={!(minor > 0)} onClick={submit}>
           {confirmText}

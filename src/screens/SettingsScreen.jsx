@@ -20,7 +20,7 @@ const THEME_ICON = { light: 'sun', dark: 'moon', auto: 'auto' };
 
 /** Иконка и цвет для каждого вида напоминаний. */
 const KIND_ICON = {
-  salary: ['salary', 'apricot'], payments: ['receipt', 'sand'], evening: ['moon', 'lilac'], nudge: ['clock', 'sky'],
+  salary: ['salary', 'apricot'], payments: ['receipt', 'sand'], evening: ['moon', 'lilac'], nudge: ['clock', 'sky'], weekly: ['chart', 'mint'],
   over: ['alert', 'rose'], debts: ['swap', 'peach'], events: ['cake', 'rose'],
 };
 
