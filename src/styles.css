@@ -436,7 +436,7 @@ input, textarea, select { font: inherit; color: inherit; }
 
 .note-input {
   width: 100%; margin-top: 10px; min-height: 50px; padding: 0 16px; border-radius: var(--r-md);
-  background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 15px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 16px; /* меньше 16 — iPhone увеличивает страницу при вводе */
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .note-input::placeholder { color: var(--ink-3); }
@@ -1114,3 +1114,11 @@ input, textarea, select { font: inherit; color: inherit; }
 /* Пока клавиатура открыта: у листа нет нижнего отступа под «полоску» iPhone, нижнее меню прячется. */
 .kb-open .sheet { padding-bottom: 14px; }
 .kb-open .tabbar { opacity: 0; pointer-events: none; }
+/* На телефоне клавиатура одна: пишут заметку — цифры спрятаны, вместо них кнопка «Ввести сумму». */
+.keypad-wrap .to-amount { display: none; margin-top: 0; gap: 8px; background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; }
+@media (pointer: coarse) {
+  .typing .keypad-wrap .quick-row, .typing .keypad-wrap .keypad { display: none; }
+  .typing .keypad-wrap .to-amount { display: flex; }
+  /* Места над клавиатурой мало: оставляем сумму, категории и заметку. */
+  .typing .sheet:has(.keypad-wrap) :is(.segmented, .meta-row) { display: none; }
+}

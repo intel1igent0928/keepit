@@ -152,6 +152,7 @@ const P = {
       <path d="m9.5 6.5 2.5 3 2.5-3L13 4h-2Z" />
     </>
   ),
+  keypad: <path d="M6 5.5h.01M12 5.5h.01M18 5.5h.01M6 12h.01M12 12h.01M18 12h.01M6 18.5h.01M12 18.5h.01M18 18.5h.01" strokeWidth="3.2" />,
   globe: (
     <>
       <circle cx="12" cy="12" r="8.5" />

@@ -192,8 +192,7 @@ export function TxSheet({ tx = null, initialType = 'expense', extra = {}, onClos
         maxLength={80}
         placeholder={t('tx.notePlaceholder')}
         onChange={(e) => set({ note: e.target.value })}
-        enterKeyHint="done"
-        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        enterKeyHint={minor > 0 ? 'done' : 'next'}
       />
 
       {!locked && <Keypad onChange={updateAmount} currency={currency} lang={lang} onEnter={save} />}

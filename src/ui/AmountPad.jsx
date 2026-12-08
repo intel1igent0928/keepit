@@ -3,12 +3,17 @@ import { formatShort } from '../domain/money.js';
 import { haptic } from '../telegram/tg.js';
 import { addToInput, decimalSeparator, formatInput, hasCents, inputToMinor, pressKey, quickAmounts } from './amountInput.js';
 import { useLongPress, useT } from './hooks.js';
+import { hideKeyboard } from './keyboard.js';
+import { Glyph } from './glyphs.jsx';
 
-/** Крупная сумма: «1 250 000 UZS». tone: expense | income | transfer — цвет. */
+/**
+ * Крупная сумма: «1 250 000 UZS». tone: expense | income | transfer — цвет.
+ * Нажатие на неё убирает системную клавиатуру (если писали заметку) и возвращает цифровую.
+ */
 export function AmountDisplay({ value, currency, lang, tone = 'expense', sign = '' }) {
   const empty = inputToMinor(value) === 0 && value.frac == null;
   return (
-    <div className={`amount-display ${tone}${value.fresh ? ' fresh' : ''}${empty ? ' empty' : ''}`} aria-live="polite">
+    <div className={`amount-display ${tone}${value.fresh ? ' fresh' : ''}${empty ? ' empty' : ''}`} aria-live="polite" onClick={() => hideKeyboard()}>
       {sign && !empty && <span className="amount-sign">{sign}</span>}
       <span className="amount-value">{formatInput(value, lang)}</span>
       <span className="amount-cur">{currency}</span>
@@ -62,6 +67,10 @@ export function Keypad({ onChange, currency, lang, onEnter }) {
 
   return (
     <div className="keypad-wrap">
+      {/* Пока пишут текст, вместо цифр — эта кнопка: две клавиатуры сразу не помещаются. */}
+      <button type="button" className="btn block to-amount" onClick={() => { haptic('light'); hideKeyboard(); }}>
+        <Glyph name="keypad" /> {t('onb.enterAmount')}
+      </button>
       <div className="quick-row">
         {quickAmounts(currency).map((q) => (
           <button

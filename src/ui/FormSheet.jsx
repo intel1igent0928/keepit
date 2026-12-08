@@ -104,7 +104,7 @@ function FormField({ field: f, value, onChange }) {
             {f.label}
             {f.optional && <span className="field-opt"> · {t('onb.optional')}</span>}
           </div>
-          <input className="note-input" type="text" maxLength={f.maxLength || 60} placeholder={f.placeholder} value={value || ''} onChange={(e) => onChange(e.target.value)} />
+          <input className="note-input" type="text" enterKeyHint="done" maxLength={f.maxLength || 60} placeholder={f.placeholder} value={value || ''} onChange={(e) => onChange(e.target.value)} />
           {f.hint && <div className="field-hint">{f.hint}</div>}
         </div>
       );

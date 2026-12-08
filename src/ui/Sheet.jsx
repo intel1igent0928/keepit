@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useBack } from './hooks.js';
+import { hideKeyboard, isTextField } from './keyboard.js';
 
 /** Сколько листов открыто сейчас (лист «Сумма» может лежать поверх формы). */
 let openSheets = 0;
@@ -93,6 +94,7 @@ function useDragToClose(sheetRef, onClose) {
  * Лист снизу экрана. Показывается, пока смонтирован (родитель решает: {open && <Sheet/>}),
  * поэтому каждый раз открывается с чистым состоянием.
  * Закрывается: фон, смахивание вниз, Telegram «Назад», Escape.
+ * Если открыта клавиатура, первое нажатие на фон убирает только её — введённое не пропадает.
  *
  * Пока открыт хоть один лист, экран под ними неактивен (inert) и фокус внутри листа: иначе Enter
  * «нажимал» кнопку под листом (быстрая трата записывалась второй раз).
@@ -102,6 +104,7 @@ export function Sheet({ title, onClose, children, label, className = '' }) {
   const backdropRef = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const wasTyping = useRef(false);
   const dragHandlers = useDragToClose(ref, () => closeRef.current?.());
   useBack(onClose);
 
@@ -124,13 +127,25 @@ export function Sheet({ title, onClose, children, label, className = '' }) {
         if (root) root.inert = false;
         previous?.blur?.();
       } else if (previous && document.body.contains(previous)) {
-        previous.focus({ preventScroll: true });
+        // Текстовому полю курсор не возвращаем: снова выскочила бы системная клавиатура.
+        const target = isTextField(previous) ? previous.closest('.sheet') : previous;
+        target?.focus({ preventScroll: true });
       }
     };
   }, []);
 
   return createPortal(
-    <div ref={backdropRef} className="sheet-backdrop" onClick={onClose}>
+    <div
+      ref={backdropRef}
+      className="sheet-backdrop"
+      onPointerDown={() => { wasTyping.current = isTextField(document.activeElement); }}
+      onClick={() => {
+        if (wasTyping.current) {
+          wasTyping.current = false;
+          hideKeyboard();
+        } else onClose?.();
+      }}
+    >
       <div
         ref={ref}
         tabIndex={-1}
